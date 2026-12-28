@@ -1,4 +1,5 @@
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type PlatformRole = "owner" | "platform_staff" | "user";
 export type AccessProfile = { id: string; full_name: string; role: PlatformRole; status: "active" | "inactive"; created_at: string; updated_at: string };
@@ -20,6 +21,18 @@ export async function isCurrentAdmin() {
 
 export function isPlatformManager(profile: AccessProfile | null) {
   return Boolean(profile && profile.status === "active" && ["owner", "platform_staff"].includes(profile.role));
+}
+
+export async function requirePlatformPermission(permission: string) {
+  const access = await getCurrentAccess();
+  if (!access.user || !access.profile || access.profile.status !== "active") return { access, allowed: false };
+  if (access.profile.role === "owner") return { access, allowed: true };
+  if (access.profile.role !== "platform_staff") return { access, allowed: false };
+  const admin = createAdminClient();
+  const { data: permissionRow } = await admin.from("platform_permissions").select("id").eq("key", permission).maybeSingle();
+  if (!permissionRow) return { access, allowed: false };
+  const { data: assignment } = await admin.from("platform_member_permissions").select("id").eq("user_id", access.user.id).eq("permission_id", permissionRow.id).maybeSingle();
+  return { access, allowed: Boolean(assignment) };
 }
 
 export async function getAuthorizedChildSystems() {

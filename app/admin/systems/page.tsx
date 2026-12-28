@@ -1,0 +1,11 @@
+import { redirect } from "next/navigation";
+import { getCurrentAccess, isPlatformManager } from "@/lib/auth/authorization";
+import { SystemsManager } from "@/components/admin/systems-manager";
+import { LogoutButton } from "@/components/auth/logout-button";
+
+export default async function SystemsPage() {
+  const access = await getCurrentAccess();
+  if (!access.user) redirect("/login");
+  if (!access.profile || !isPlatformManager(access.profile)) redirect("/dashboard");
+  return <main className="min-h-screen bg-[#f7f8fa] px-5 py-8 sm:px-8 lg:px-16"><div className="mx-auto max-w-7xl"><header className="mb-8 flex items-center justify-between"><div><a href="/dashboard" className="text-sm font-semibold text-[#22766c]">← Dashboard</a><h1 className="mt-5 text-3xl font-semibold tracking-tight text-[#17202a]">Sistemas</h1><p className="mt-2 text-sm text-[#728092]">Crie e gerencie ambientes lógicos para seus clientes.</p></div><LogoutButton /></header><SystemsManager /></div></main>;
+}
