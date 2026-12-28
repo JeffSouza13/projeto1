@@ -6,7 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 const inviteSchema = z.object({ full_name: z.string().trim().min(3), email: z.string().trim().email(), role: z.enum(["admin", "member"]).default("member") });
 const updateSchema = z.object({ user_id: z.string().uuid(), role: z.enum(["admin", "member"]).optional(), status: z.enum(["active", "inactive"]).optional(), permission_keys: z.array(z.string().regex(/^[a-z0-9_]+\.[a-z0-9_]+$/)).optional() });
 
-async function getContext(slug: string) {
+async function getContext(slug: string, requiredPermission?: "users.view" | "users.manage") {
   const access = await getCurrentAccess();
   if (!access.user || !access.profile || access.profile.status !== "active") return { access, system: null, allowed: false };
   const admin = createAdminClient();
@@ -15,14 +15,21 @@ async function getContext(slug: string) {
   if (isPlatformManager(access.profile)) return { access, system, allowed: true };
   if (system.status !== "active") return { access, system, allowed: false };
   const { data: membership } = await admin.from("child_system_memberships").select("role, status").eq("system_id", system.id).eq("user_id", access.user.id).maybeSingle();
-  return { access, system, allowed: membership?.role === "admin" && membership.status === "active" };
+  if (membership?.role === "admin" && membership.status === "active") return { access, system, allowed: true };
+  if (!requiredPermission || membership?.status !== "active") return { access, system, allowed: false };
+  const { data: permission } = await admin.from("system_permissions").select("id").eq("key", requiredPermission).maybeSingle();
+  if (!permission) return { access, system, allowed: false };
+  const { data: assignment } = await admin.from("system_member_permissions").select("id").eq("system_id", system.id).eq("user_id", access.user.id).eq("permission_id", permission.id).maybeSingle();
+  return { access, system, allowed: Boolean(assignment) };
 }
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const auth = await getContext((await context.params).slug);
+  const slug = (await context.params).slug;
+  const auth = await getContext(slug, "users.view");
   if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   if (!auth.system) return NextResponse.json({ error: "Sistema não encontrado." }, { status: 404 });
   if (!auth.allowed) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
+  const canManage = (await getContext(slug, "users.manage")).allowed;
   const admin = createAdminClient();
   const [{ data: memberships, error }, { data: users }, { data: permissions }] = await Promise.all([
     admin.from("child_system_memberships").select("user_id, role, status, created_at").eq("system_id", auth.system.id).order("created_at", { ascending: true }),
@@ -34,11 +41,11 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ sl
   const { data: assignments } = await admin.from("system_member_permissions").select("user_id, permission_id, system_permissions(key)").eq("system_id", auth.system.id) as { data: Array<{ user_id: string; permission_id: string; system_permissions: { key?: string } | null }> | null };
   const assigned = new Map<string, string[]>();
   for (const assignment of assignments || []) { const key = (assignment.system_permissions as { key?: string } | null)?.key; if (key) assigned.set(assignment.user_id, [...(assigned.get(assignment.user_id) || []), key]); }
-  return NextResponse.json({ users: (memberships || []).map((member) => ({ ...member, email: emails.get(member.user_id) || "", permission_keys: assigned.get(member.user_id) || [] })), permissions: permissions || [], system: auth.system });
+  return NextResponse.json({ can_manage: canManage, users: (memberships || []).map((member) => ({ ...member, email: emails.get(member.user_id) || "", permission_keys: assigned.get(member.user_id) || [] })), permissions: permissions || [], system: auth.system });
 }
 
 export async function POST(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const auth = await getContext((await context.params).slug);
+  const auth = await getContext((await context.params).slug, "users.manage");
   if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   if (!auth.system) return NextResponse.json({ error: "Sistema não encontrado." }, { status: 404 });
   if (!auth.allowed) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
@@ -57,7 +64,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ sl
 }
 
 export async function PATCH(request: NextRequest, context: { params: Promise<{ slug: string }> }) {
-  const auth = await getContext((await context.params).slug);
+  const auth = await getContext((await context.params).slug, "users.manage");
   if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   if (!auth.system) return NextResponse.json({ error: "Sistema não encontrado." }, { status: 404 });
   if (!auth.allowed) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
