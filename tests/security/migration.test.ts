@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const projectRoot = fileURLToPath(new URL("../..", import.meta.url));
 const baseMigration = readFileSync(`${projectRoot}/supabase/migrations/202612260001_create_profiles.sql`, "utf8");
 const migration = readFileSync(`${projectRoot}/supabase/migrations/202612260002_security_roles_and_rls.sql`, "utf8");
+const parentChildMigration = readFileSync(`${projectRoot}/supabase/migrations/202612280001_parent_child_access.sql`, "utf8");
 const adminRoute = readFileSync(`${projectRoot}/app/api/admin/users/route.ts`, "utf8");
 
 describe("authorization safeguards", () => {
@@ -18,8 +19,16 @@ describe("authorization safeguards", () => {
 
   it("requires server authorization before administrative operations", () => {
     expect(adminRoute).toContain("getCurrentAccess");
-    expect(adminRoute).toContain("status !== \"active\" || access.profile.role !== \"admin\"");
+    expect(adminRoute).toContain("[\"owner\", \"platform_staff\"].includes(access.profile.role)");
     expect(adminRoute).toContain("createAdminClient");
     expect(adminRoute).toContain("Você não pode alterar sua própria função");
+  });
+
+  it("keeps child-system access isolated by membership", () => {
+    expect(parentChildMigration).toContain("create table if not exists public.child_systems");
+    expect(parentChildMigration).toContain("create table if not exists public.child_system_memberships");
+    expect(parentChildMigration).toContain("private.has_child_system_access");
+    expect(parentChildMigration).toContain("enable row level security");
+    expect(parentChildMigration).toContain("revoke insert, update, delete on public.child_system_memberships");
   });
 });

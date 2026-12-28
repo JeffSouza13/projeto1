@@ -6,14 +6,14 @@ import { getCurrentAccess } from "@/lib/auth/authorization";
 const userUpdateSchema = z.object({
   id: z.string().uuid(),
   full_name: z.string().trim().min(3).optional(),
-  role: z.enum(["admin", "user"]).optional(),
+  role: z.enum(["owner", "platform_staff", "user"]).optional(),
   status: z.enum(["active", "inactive"]).optional(),
 }).refine((value) => value.full_name !== undefined || value.role !== undefined || value.status !== undefined, { message: "Nenhuma alteração informada." });
 
 async function requireAdmin() {
   const access = await getCurrentAccess();
   if (!access.user) return { response: NextResponse.json({ error: "Não autenticado." }, { status: 401 }) };
-  if (!access.profile || access.profile.status !== "active" || access.profile.role !== "admin") return { response: NextResponse.json({ error: "Acesso negado." }, { status: 403 }) };
+  if (!access.profile || access.profile.status !== "active" || !["owner", "platform_staff"].includes(access.profile.role)) return { response: NextResponse.json({ error: "Acesso negado." }, { status: 403 }) };
   return { access };
 }
 
@@ -37,6 +37,7 @@ export async function PATCH(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Dados de alteração inválidos." }, { status: 400 });
   const { id, ...changes } = parsed.data;
   if (id === auth.access.user.id && (changes.role !== undefined || changes.status !== undefined)) return NextResponse.json({ error: "Você não pode alterar sua própria função ou status." }, { status: 403 });
+  if (auth.access.profile.role !== "owner" && changes.role === "owner") return NextResponse.json({ error: "Somente o proprietário pode atribuir a função owner." }, { status: 403 });
   const admin = createAdminClient();
   if (changes.status) {
     const { error } = await admin.auth.admin.updateUserById(id, { ban_duration: changes.status === "inactive" ? "876000h" : "none" });
