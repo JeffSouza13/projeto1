@@ -55,6 +55,18 @@ export type Database = {
         Update: { id?: string; actor_user_id?: string | null; client_id?: string | null; system_id?: string | null; action?: string; entity_type?: string; entity_id?: string | null; metadata?: Record<string, unknown>; created_at?: string };
         Relationships: [];
       };
+      system_permissions: {
+        Row: { id: string; key: string; name: string; description: string; created_at: string };
+        Insert: { id?: string; key: string; name: string; description?: string; created_at?: string };
+        Update: { id?: string; key?: string; name?: string; description?: string; created_at?: string };
+        Relationships: [];
+      };
+      system_member_permissions: {
+        Row: { id: string; system_id: string; user_id: string; permission_id: string; created_at: string };
+        Insert: { id?: string; system_id: string; user_id: string; permission_id: string; created_at?: string };
+        Update: { id?: string; system_id?: string; user_id?: string; permission_id?: string; created_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
