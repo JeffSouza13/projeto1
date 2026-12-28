@@ -22,7 +22,7 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
               </a>
             ))}
             {isAdmin ? <a href="/admin/users" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]"><span className="w-5 text-center text-base">⚿</span>Administração</a> : null}
-            {isAdmin ? <><a href="/admin/clients" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Clientes</a><a href="/admin/systems" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Sistemas</a></> : null}
+            {isAdmin ? <><a href="/admin/clients" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Clientes</a><a href="/admin/systems" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Sistemas</a><a href="/admin/staff" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Funcionários</a></> : null}
           </nav>
         </div>
         <div className="rounded-xl bg-[#f7f8fa] p-4 text-xs leading-5 text-[#728092]">Estrutura inicial<br /><span className="font-medium text-[#22766c]">Pronta para expansão</span></div>
