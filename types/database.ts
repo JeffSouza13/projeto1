@@ -8,15 +8,51 @@ export type Database = {
         Relationships: [];
       };
       child_systems: {
-        Row: { id: string; name: string; slug: string; status: "active" | "inactive"; created_by: string; created_at: string; updated_at: string };
-        Insert: { id?: string; name: string; slug: string; status?: "active" | "inactive"; created_by: string; created_at?: string; updated_at?: string };
-        Update: { id?: string; name?: string; slug?: string; status?: "active" | "inactive"; created_by?: string; created_at?: string; updated_at?: string };
+        Row: { id: string; name: string; slug: string; client_id: string; system_type: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description: string; access_domain: string | null; status: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at: string; updated_at: string };
+        Insert: { id?: string; name: string; slug: string; client_id: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; name?: string; slug?: string; client_id?: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by?: string; created_at?: string; updated_at?: string };
         Relationships: [];
       };
       child_system_memberships: {
         Row: { id: string; system_id: string; user_id: string; role: "admin" | "member"; status: "active" | "inactive"; created_at: string; updated_at: string };
         Insert: { id?: string; system_id: string; user_id: string; role?: "admin" | "member"; status?: "active" | "inactive"; created_at?: string; updated_at?: string };
         Update: { id?: string; system_id?: string; user_id?: string; role?: "admin" | "member"; status?: "active" | "inactive"; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      clients: {
+        Row: { id: string; company_name: string; responsible_name: string; email: string; phone: string | null; document: string | null; address: string | null; notes: string | null; status: "active" | "archived"; created_at: string; updated_at: string };
+        Insert: { id?: string; company_name: string; responsible_name: string; email: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "archived"; created_at?: string; updated_at?: string };
+        Update: { id?: string; company_name?: string; responsible_name?: string; email?: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "archived"; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      platform_permissions: {
+        Row: { id: string; key: string; name: string; description: string; created_at: string };
+        Insert: { id?: string; key: string; name: string; description?: string; created_at?: string };
+        Update: { id?: string; key?: string; name?: string; description?: string; created_at?: string };
+        Relationships: [];
+      };
+      platform_member_permissions: {
+        Row: { id: string; user_id: string; permission_id: string; created_at: string };
+        Insert: { id?: string; user_id: string; permission_id: string; created_at?: string };
+        Update: { id?: string; user_id?: string; permission_id?: string; created_at?: string };
+        Relationships: [];
+      };
+      system_settings: {
+        Row: { id: string; system_id: string; company_name: string | null; logo_url: string | null; primary_color: string | null; secondary_color: string | null; contact_email: string | null; contact_phone: string | null; settings: Record<string, unknown>; created_at: string; updated_at: string };
+        Insert: { id?: string; system_id: string; company_name?: string | null; logo_url?: string | null; primary_color?: string | null; secondary_color?: string | null; contact_email?: string | null; contact_phone?: string | null; settings?: Record<string, unknown>; created_at?: string; updated_at?: string };
+        Update: { id?: string; system_id?: string; company_name?: string | null; logo_url?: string | null; primary_color?: string | null; secondary_color?: string | null; contact_email?: string | null; contact_phone?: string | null; settings?: Record<string, unknown>; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      system_modules: {
+        Row: { id: string; system_id: string; module_key: string; enabled: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; system_id: string; module_key: string; enabled?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; system_id?: string; module_key?: string; enabled?: boolean; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: { id: string; actor_user_id: string | null; client_id: string | null; system_id: string | null; action: string; entity_type: string; entity_id: string | null; metadata: Record<string, unknown>; created_at: string };
+        Insert: { id?: string; actor_user_id?: string | null; client_id?: string | null; system_id?: string | null; action: string; entity_type: string; entity_id?: string | null; metadata?: Record<string, unknown>; created_at?: string };
+        Update: { id?: string; actor_user_id?: string | null; client_id?: string | null; system_id?: string | null; action?: string; entity_type?: string; entity_id?: string | null; metadata?: Record<string, unknown>; created_at?: string };
         Relationships: [];
       };
     };

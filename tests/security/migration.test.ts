@@ -6,6 +6,7 @@ const projectRoot = fileURLToPath(new URL("../..", import.meta.url));
 const baseMigration = readFileSync(`${projectRoot}/supabase/migrations/202612260001_create_profiles.sql`, "utf8");
 const migration = readFileSync(`${projectRoot}/supabase/migrations/202612260002_security_roles_and_rls.sql`, "utf8");
 const parentChildMigration = readFileSync(`${projectRoot}/supabase/migrations/202612280001_parent_child_access.sql`, "utf8");
+const foundationMigration = readFileSync(`${projectRoot}/supabase/migrations/202612280003_platform_management_foundation.sql`, "utf8");
 const adminRoute = readFileSync(`${projectRoot}/app/api/admin/users/route.ts`, "utf8");
 
 describe("authorization safeguards", () => {
@@ -30,5 +31,14 @@ describe("authorization safeguards", () => {
     expect(parentChildMigration).toContain("private.has_child_system_access");
     expect(parentChildMigration).toContain("enable row level security");
     expect(parentChildMigration).toContain("revoke insert, update, delete on public.child_system_memberships");
+  });
+
+  it("keeps platform management tables protected", () => {
+    expect(foundationMigration).toContain("create table if not exists public.clients");
+    expect(foundationMigration).toContain("create table if not exists public.platform_permissions");
+    expect(foundationMigration).toContain("create table if not exists public.audit_logs");
+    expect(foundationMigration).toContain("private.has_platform_permission");
+    expect(foundationMigration).toContain("alter table public.audit_logs enable row level security");
+    expect(foundationMigration).toContain("revoke insert, update, delete on public.clients");
   });
 });
