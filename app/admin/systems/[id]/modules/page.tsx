@@ -1,0 +1,14 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { LogoutButton } from "@/components/auth/logout-button";
+import { SystemModulesManager } from "@/components/admin/system-modules-manager";
+import { getCurrentAccess, requirePlatformPermission } from "@/lib/auth/authorization";
+
+export default async function SystemModulesPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const auth = await requirePlatformPermission("systems.update");
+  const access = await getCurrentAccess();
+  if (!access.user || !access.profile) redirect("/login");
+  if (!auth.allowed) redirect("/admin/systems");
+  return <main className="min-h-screen bg-[#f7f8fa] px-5 py-8 sm:px-8 lg:px-16"><div className="mx-auto max-w-4xl"><header className="mb-8 flex items-center justify-between"><div><Link href="/admin/systems" className="text-sm font-semibold text-[#22766c]">← Sistemas</Link><p className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-[#a0aab8]">Configuração do ambiente</p></div><LogoutButton /></header><SystemModulesManager systemId={id} /></div></main>;
+}
