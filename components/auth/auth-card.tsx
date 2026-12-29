@@ -1,6 +1,69 @@
 import type { ReactNode } from "react";
-export function AuthCard({ title, description, children }: { title: string; description: string; children: ReactNode }) { return <main className="flex min-h-screen items-center justify-center bg-[#f7f8fa] px-5 py-10"><div className="w-full max-w-md"><div className="mb-8 flex items-center justify-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#22766c] font-bold text-white">N</div><span className="text-xl font-semibold tracking-tight text-[#17202a]">Núcleo</span></div><section className="rounded-2xl border border-[#e7eaf0] bg-white p-7 shadow-[0_8px_30px_rgba(23,32,42,0.05)] sm:p-9"><h1 className="text-2xl font-semibold tracking-tight text-[#17202a]">{title}</h1><p className="mt-2 text-sm leading-6 text-[#728092]">{description}</p><div className="mt-7">{children}</div></section></div></main>; }
-export function FieldError({ message }: { message?: string }) { return message ? <p className="mt-1.5 text-xs text-[#c84c4c]">{message}</p> : null; }
-export function FormAlert({ message, success = false }: { message?: string; success?: boolean }) { return message ? <p role="alert" className={`mb-4 rounded-lg px-3 py-2.5 text-sm ${success ? "bg-[#eef5f4] text-[#22766c]" : "bg-[#fff1f1] text-[#b13f3f]"}`}>{message}</p> : null; }
-export const inputClass = "w-full rounded-xl border border-[#dfe4eb] bg-white px-3.5 py-3 text-sm text-[#17202a] outline-none transition placeholder:text-[#a0aab8] focus:border-[#22766c] focus:ring-2 focus:ring-[#22766c]/10";
-export function AuthLinks({ mode }: { mode: "login" | "signup" }) { return mode === "login" ? <p className="mt-6 text-center text-sm text-[#728092]">Ainda não tem uma conta? <a className="font-semibold text-[#22766c] hover:underline" href="/signup">Criar conta</a></p> : <p className="mt-6 text-center text-sm text-[#728092]">Já tem uma conta? <a className="font-semibold text-[#22766c] hover:underline" href="/login">Entrar</a></p>; }
+import { BrandLogo } from "@/components/brand/brand-logo";
+
+export function AuthCard({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <main className="auth">
+      <div className="w-full max-w-md">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo />
+        </div>
+        <section className="card p-7 sm:p-9">
+          <h1 className="text-2xl font-semibold tracking-[-0.03em] text-foreground">
+            {title}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-muted">{description}</p>
+          <div className="mt-7">{children}</div>
+        </section>
+      </div>
+    </main>
+  );
+}
+export function FieldError({ message }: { message?: string }) {
+  return message ? (
+    <p className="mt-1.5 text-xs text-danger">{message}</p>
+  ) : null;
+}
+export function FormAlert({
+  message,
+  success = false,
+}: {
+  message?: string;
+  success?: boolean;
+}) {
+  return message ? (
+    <p
+      role="alert"
+      className={`mb-4 rounded-xl px-3 py-2.5 text-sm ${success ? "bg-[#dcfce7] text-[#166534]" : "bg-[#fee2e2] text-[#991b1b]"}`}
+    >
+      {message}
+    </p>
+  ) : null;
+}
+export const inputClass =
+  "w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm text-foreground outline-none transition placeholder:text-muted focus:border-brand focus:ring-4 focus:ring-brand-soft";
+export function AuthLinks({ mode }: { mode: "login" | "signup" }) {
+  return mode === "login" ? (
+    <p className="mt-6 text-center text-sm text-muted">
+      Ainda não tem uma conta?{" "}
+      <a className="font-semibold text-brand hover:underline" href="/signup">
+        Criar conta
+      </a>
+    </p>
+  ) : (
+    <p className="mt-6 text-center text-sm text-muted">
+      Já tem uma conta?{" "}
+      <a className="font-semibold text-brand hover:underline" href="/login">
+        Entrar
+      </a>
+    </p>
+  );
+}

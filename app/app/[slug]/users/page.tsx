@@ -1,14 +1,44 @@
 import { redirect } from "next/navigation";
-import { getCurrentAccess, getAuthorizedChildSystems } from "@/lib/auth/authorization";
+import {
+  getCurrentAccess,
+  getAuthorizedChildSystems,
+} from "@/lib/auth/authorization";
 import { TenantUsersManager } from "@/components/tenant/users-manager";
 import { LogoutButton } from "@/components/auth/logout-button";
 
-export default async function TenantUsersPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function TenantUsersPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const access = await getCurrentAccess();
   if (!access.user || !access.profile) redirect("/login");
   const { systems } = await getAuthorizedChildSystems();
   const system = systems.find((item) => item.slug === slug);
   if (!system) redirect(`/app/${slug}`);
-  return <main className="min-h-screen bg-[#f7f8fa] px-5 py-8 sm:px-8"><div className="mx-auto max-w-6xl"><header className="mb-8 flex items-center justify-between"><div><a href={`/app/${slug}`} className="text-sm font-semibold text-[#22766c]">← Sistema</a><h1 className="mt-5 text-3xl font-semibold tracking-tight text-[#17202a]">Usuários</h1><p className="mt-2 text-sm text-[#728092]">Gerencie os usuários autorizados neste ambiente.</p></div><LogoutButton /></header><TenantUsersManager slug={slug} /></div></main>;
+  return (
+    <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <header className="mb-8 flex items-center justify-between">
+          <div>
+            <a
+              href={`/app/${slug}`}
+              className="text-sm font-semibold text-brand"
+            >
+              ← Sistema
+            </a>
+            <h1 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
+              Usuários
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              Gerencie os usuários autorizados neste ambiente.
+            </p>
+          </div>
+          <LogoutButton />
+        </header>
+        <TenantUsersManager slug={slug} />
+      </div>
+    </main>
+  );
 }

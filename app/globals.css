@@ -1,18 +1,295 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f8fa;
-  --foreground: #17202a;
+  --background: #f8fafc;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --foreground: #172033;
+  --muted: #64748b;
+  --indigo: #4338ca;
+  --indigo-soft: #e9edff;
+  --teal: #24796d;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --info: #2563eb;
+  --radius-card: 1rem;
+  --radius-control: 0.75rem;
+  --shadow-card: 0 12px 30px rgb(15 23 42 / 0.05);
 }
 
 @theme inline {
+  --color-danger: var(--danger);
+  --color-subtle: var(--surface-muted);
+  --color-dim: #526177;
+  --color-brand-hover: color-mix(in srgb, var(--indigo) 85%, black);
+  --color-error-bg: #fee2e2;
+  --color-success-bg: #dcfce7;
+  --color-success: var(--success);
+}
+@theme {
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --shadow-card: 0 5px 18px rgb(15 23 42 / 0.045);
+  --spacing: 0.25rem;
+  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+}
+@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: "Inter", "Segoe UI", sans-serif;
+  --color-surface: var(--surface);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-brand: var(--indigo);
+  --color-brand-soft: var(--indigo-soft);
+  --color-teal: var(--teal);
+  --font-sans: "Inter Variable", "Segoe UI", sans-serif;
 }
 
+* {
+  border-color: var(--border);
+}
+html {
+  background: var(--background);
+}
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: "Inter", "Segoe UI", sans-serif;
+  font-family: "Inter Variable", "Segoe UI", sans-serif;
+}
+a,
+button,
+input,
+select,
+textarea {
+  outline-color: var(--indigo);
+}
+button,
+a {
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--indigo);
+  outline-offset: 2px;
+}
+
+.tenant {
+  --indigo-soft: color-mix(in srgb, var(--indigo) 9%, white);
+}
+@layer components {
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .eyebrow,
+  th {
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    font-weight: 650;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .navlink,
+  .icon {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    color: #475569;
+    padding: 0.72rem;
+    font-weight: 550;
+    font-size: 0.875rem;
+    border-radius: var(--radius-control);
+  }
+  .icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    justify-content: center;
+    padding: 0.5rem;
+  }
+  .icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .navlink:hover,
+  .icon:hover {
+    background: var(--surface-muted);
+  }
+  .navlink[aria-current] {
+    background: var(--indigo-soft);
+    color: var(--indigo);
+  }
+  .modal {
+    width: min(26rem, 92vw);
+    margin: auto;
+    max-height: 90dvh;
+    border-radius: var(--radius-card);
+    padding: 1.5rem;
+    color: var(--foreground);
+    box-shadow: var(--shadow-card);
+  }
+  .modal::backdrop {
+    background: rgb(15 23 42/0.36);
+  }
+}
+h1,
+h2 {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+h1 {
+  font-size: clamp(1.6rem, 3vw, 2rem);
+}
+h2 {
+  font-size: 1.125rem;
+}
+main,
+section,
+form,
+form > *,
+header > * {
+  min-width: 0;
+}
+header {
+  gap: 0.75rem;
+}
+main header {
+  flex-wrap: wrap;
+}
+main header > div {
+  flex-wrap: wrap;
+}
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--foreground);
+}
+input.pr-16 {
+  padding-right: 4.5rem;
+}
+input::placeholder {
+  color: var(--muted);
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--indigo);
+}
+input:user-invalid,
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+button:enabled {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+table {
+  background: var(--surface);
+}
+th,
+td {
+  vertical-align: middle;
+}
+tbody tr:hover {
+  background: var(--background);
+}
+td[colspan] {
+  padding: 2.75rem 1rem;
+}
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+  place-items: center;
+  padding: 2rem 1.25rem;
+  background: radial-gradient(
+    ellipse at top,
+    var(--indigo-soft),
+    transparent 68%
+  );
+}
+.auth .card {
+  position: relative;
+  box-shadow: 0 14px 45px rgb(39 49 106/0.07);
+}
+.auth .card::before {
+  content: "";
+  position: absolute;
+  top: -2px;
+  left: 2rem;
+  width: 3rem;
+  height: 4px;
+  background: var(--indigo);
+  border-radius: 4px;
+}
+.workspace main > div > header {
+  row-gap: 1rem;
+}
+.workspace main > div > header > button:last-child {
+  display: none;
+}
+.workspace aside {
+  border-top: 3px solid var(--teal);
+}
+main form label {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+main form label > input:not([type="checkbox"]) {
+  margin-top: 0.45rem;
+}
+.icon svg {
+  flex-shrink: 0;
+}
+dialog form button {
+  min-height: 42px;
+}
+@media (max-width: 79.99rem) {
+  .workspace main .grid:has(> form + section) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 52rem) {
+  main form.grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  main header > div {
+    overflow-wrap: anywhere;
+  }
+  input:not([type="checkbox"]),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

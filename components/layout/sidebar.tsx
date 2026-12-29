@@ -1,32 +1,84 @@
-const navigation = [
-  ["Visão geral", "⌂"],
-  ["Clientes", "◇"],
-  ["Financeiro", "▣"],
-  ["Agendamentos", "□"],
-];
-
-export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
+import Link from "next/link";
+import { BrandLogo } from "@/components/brand/brand-logo";
+import { LogoutButton } from "@/components/auth/logout-button";
+import {
+  LayoutDashboard,
+  Building2,
+  Layers,
+  Users,
+  ShieldCheck,
+  History,
+  UserRound,
+  Settings,
+  Contact,
+  ArrowLeftRight,
+} from "lucide-react";
+export function navigation(admin: boolean, base: string) {
+  const items = [
+    { href: base || "/dashboard", label: "Visão geral", Icon: LayoutDashboard },
+  ];
+  if (admin && !base)
+    items.push(
+      ...[
+        { href: "/admin/clients", label: "Clientes", Icon: Building2 },
+        { href: "/admin/systems", label: "Sistemas", Icon: Layers },
+        { href: "/admin/system-members", label: "Vínculos", Icon: Contact },
+        { href: "/admin/staff", label: "Funcionários", Icon: Users },
+        { href: "/admin/users", label: "Usuários", Icon: ShieldCheck },
+        { href: "/admin/audit-logs", label: "Auditoria", Icon: History },
+      ],
+    );
+  if (base)
+    items.push(
+      { href: base + "/users", label: "Usuários", Icon: Users },
+      { href: base + "/settings", label: "Configurações", Icon: Settings },
+      { href: "/select-environment", label: "Ambientes", Icon: ArrowLeftRight },
+    );
+  items.push({ href: "/profile", label: "Meu perfil", Icon: UserRound });
+  return items;
+}
+export function Sidebar({
+  items,
+  path,
+  close,
+}: {
+  items: ReturnType<typeof navigation>;
+  path: string;
+  close: () => void;
+}) {
   return (
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 border-r border-[#e7eaf0] bg-white lg:block">
-      <div className="flex h-full flex-col px-5 py-6">
-        <div className="flex items-center gap-3 px-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#22766c] text-sm font-bold text-white">N</div>
-          <span className="text-lg font-semibold tracking-tight text-[#17202a]">Núcleo</span>
-        </div>
-        <div className="mt-12 flex-1">
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a0aab8]">Workspace</p>
-          <nav className="mt-4 space-y-1" aria-label="Navegação principal">
-            {navigation.map(([label, icon], index) => (
-              <a key={label} href="#" className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium ${index === 0 ? "bg-[#eef5f4] text-[#22766c]" : "text-[#728092] hover:bg-[#f7f8fa]"}`}>
-                <span className="w-5 text-center text-base">{icon}</span>{label}
-              </a>
-            ))}
-            {isAdmin ? <a href="/admin/users" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]"><span className="w-5 text-center text-base">⚿</span>Administração</a> : null}
-            {isAdmin ? <><a href="/admin/clients" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Clientes</a><a href="/admin/systems" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Sistemas</a><a href="/admin/staff" className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#536174] hover:bg-[#f7f8fa]">Funcionários</a></> : null}
-          </nav>
-        </div>
-        <div className="rounded-xl bg-[#f7f8fa] p-4 text-xs leading-5 text-[#728092]">Estrutura inicial<br /><span className="font-medium text-[#22766c]">Pronta para expansão</span></div>
+    <div className="flex h-full flex-col gap-7 overflow-auto p-5">
+      <Link href={items[0].href} onClick={close}>
+        <BrandLogo />
+      </Link>
+      <nav aria-label="Principal" className="space-y-1">
+        {items.map(({ href, label, Icon }, i) => (
+          <div key={href}>
+            {(i === 0 || i === 3 || href === "/profile") && (
+              <p className="eyebrow px-3 pt-5 pb-2">
+                {i === 0
+                  ? "Operação"
+                  : href === "/profile"
+                    ? "Conta"
+                    : "Administração"}
+              </p>
+            )}
+            <Link
+              aria-current={path === href ? "page" : undefined}
+              onClick={close}
+              href={href}
+              className="navlink"
+            >
+              <Icon size={18} />
+              {label}
+            </Link>
+          </div>
+        ))}
+      </nav>
+      <div className="mt-auto border-t pt-4 flex justify-between text-sm">
+        <span>Núcleo</span>
+        <LogoutButton />
       </div>
-    </aside>
+    </div>
   );
 }
