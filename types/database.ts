@@ -37,6 +37,12 @@ export type Database = {
         Update: { id?: string; user_id?: string; permission_id?: string; created_at?: string };
         Relationships: [];
       };
+      system_branding: {
+        Row: { system_id: string; company_name: string | null; primary_color: string | null; secondary_color: string | null; logo_url: string | null };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       system_settings: {
         Row: { id: string; system_id: string; company_name: string | null; logo_url: string | null; primary_color: string | null; secondary_color: string | null; contact_email: string | null; contact_phone: string | null; settings: Record<string, unknown>; created_at: string; updated_at: string };
         Insert: { id?: string; system_id: string; company_name?: string | null; logo_url?: string | null; primary_color?: string | null; secondary_color?: string | null; contact_email?: string | null; contact_phone?: string | null; settings?: Record<string, unknown>; created_at?: string; updated_at?: string };

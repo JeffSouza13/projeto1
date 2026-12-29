@@ -38,7 +38,7 @@ export default async function ChildSystemPage({
       .eq("enabled", true)
       .order("module_key"),
     supabase
-      .from("system_settings")
+      .from("system_branding")
       .select("company_name, primary_color")
       .eq("system_id", system.id)
       .maybeSingle(),

@@ -16,7 +16,7 @@ export default async function TenantLayout({
   const member = system.role === "member";
   const [{ data }, grants, catalog] = await Promise.all([
     db
-      .from("system_settings")
+      .from("system_branding")
       .select("company_name,primary_color,secondary_color,logo_url")
       .eq("system_id", system.id)
       .maybeSingle(),

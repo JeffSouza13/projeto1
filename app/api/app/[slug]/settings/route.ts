@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getCurrentAccess, isPlatformManager } from "@/lib/auth/authorization";
+import { getCurrentAccess, isPlatformManager, requirePlatformPermission } from "@/lib/auth/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const settingsSchema = z.object({ company_name: z.string().trim().min(2).max(120), primary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/), secondary_color: z.string().regex(/^#[0-9a-fA-F]{6}$/), contact_email: z.string().trim().email().or(z.literal("")), contact_phone: z.string().trim().max(30) });
@@ -11,7 +11,10 @@ async function getContext(slug: string, permission?: "settings.view" | "settings
   const admin = createAdminClient();
   const { data: system } = await admin.from("child_systems").select("id, client_id, name, status").eq("slug", slug).maybeSingle();
   if (!system) return { access, system: null, allowed: false };
-  if (isPlatformManager(access.profile)) return { access, system, allowed: true };
+  if (isPlatformManager(access.profile)) {
+    const { allowed } = await requirePlatformPermission(permission === "settings.manage" ? "systems.update" : "systems.view");
+    return { access, system, allowed };
+  }
   const { data: membership } = await admin.from("child_system_memberships").select("role, status").eq("system_id", system.id).eq("user_id", access.user.id).maybeSingle();
   if (membership?.status !== "active" || system.status !== "active") return { access, system, allowed: false };
   if (membership.role === "admin") return { access, system, allowed: true };
