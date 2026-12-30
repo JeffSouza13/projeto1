@@ -49,15 +49,15 @@ A identidade vem de Supabase Auth. O contexto exige perfil, cliente, sistema e v
 
 Cada operação reconsulta o contexto. O contexto não deve ser aceito do navegador nem colocado em cache global. Consultas filtram system_id. As políticas existentes de tenant_customers, tenant_appointments e tenant_finance_entries exigem módulo e permissão em operações de dados.
 
-A migration 20261230165510_modular_access_context.sql reforça o helper privado usado pelas políticas existentes, incluindo cliente ativo, vínculo ativo e módulos implementados. Ela não foi aplicada em produção. Aplicar somente após aprovação e teste em banco de homologação. Não altera tabelas nem elimina dados. Permissões futuras e suas RLS deverão ser adicionadas junto às respectivas implementações.
+A migration 20261230171816_modular_access_context.sql reforça o helper privado usado pelas políticas existentes, incluindo cliente ativo, vínculo ativo e módulos implementados. Foi aplicada ao projeto Supabase de produção `projeto1` e registrada com a versão 20261230171816. Não altera tabelas nem elimina dados. Permissões futuras e suas RLS deverão ser adicionadas junto às respectivas implementações.
 
 ## Validação e limites
 
 Executar npm test, npx tsc --noEmit --incremental false, npm run lint e npm run build.
 
-Os testes usam o cliente Supabase real com transporte simulado para conferir as rotas, payloads, filtros, auditoria, ativação e bloqueios. Isso não equivale a executar RLS no PostgreSQL real. A migration requer validação em homologação antes da aprovação de produção.
+Os testes usam o cliente Supabase real com transporte simulado para conferir as rotas, payloads, filtros, auditoria, ativação e bloqueios. A verificação no PostgreSQL de produção confirmou a função, as 12 políticas e RLS ativa. Não foi executado um fluxo autenticado de cliente real nesta etapa.
 
-As correções locais da etapa anterior de permissões e formulários de autenticação permanecem no diretório de trabalho. Esta etapa não publica deployment nem aplica migration.
+As correções da etapa anterior de permissões e formulários de autenticação foram publicadas com a arquitetura modular no deployment de produção.
 
 ## Arquivos integrados nesta etapa
 

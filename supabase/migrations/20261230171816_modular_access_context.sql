@@ -1,4 +1,4 @@
--- Revisão local. Aplicar somente após autorização para o banco de destino.
+-- Aplicada ao projeto Supabase de produção projeto1 como versão 20261230171816.
 -- Mantém as políticas existentes, reforçando o predicado que elas utilizam.
 create or replace function private.has_enabled_system_module(target_system_id uuid, target_module_key text)
 returns boolean language sql stable security definer set search_path=''
