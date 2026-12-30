@@ -1,0 +1,17 @@
+import type { ModuleDefinition } from "./types";
+export const tenantModuleCatalog: readonly ModuleDefinition[] = [
+  { key: "agenda", name: "Agenda", description: "Agenda básica e status de atendimentos.", route: "agenda", category: "operation", icon: "CalendarDays", status: "available", dependencies: [], order: 10, viewPermission: "agenda.view", managePermission: "agenda.manage" },
+  { key: "clients", name: "Clientes", description: "Cadastro de clientes do estabelecimento.", route: "clients", category: "operation", icon: "ContactRound", status: "available", dependencies: [], order: 20, viewPermission: "clients.view", managePermission: "clients.manage" },
+  { key: "finance", name: "Financeiro", description: "Lançamentos básicos de receitas e despesas.", route: "finance", category: "operation", icon: "WalletCards", status: "available", dependencies: [], order: 30, viewPermission: "finance.view", managePermission: "finance.manage" },
+  { key: "reports", name: "Relatórios", description: "Indicadores dos módulos ativos e autorizados.", route: "reports", category: "operation", icon: "ChartNoAxesCombined", status: "available", dependencies: [], order: 40, viewPermission: "reports.view" },
+  { key: "users", name: "Usuários", description: "Acessos e permissões do ambiente.", route: "users", category: "administration", icon: "UsersRound", status: "available", dependencies: [], order: 50, viewPermission: "users.view", managePermission: "users.manage" },
+  { key: "patients", name: "Pacientes", description: "Cadastro clínico de pacientes. Implementação futura.", route: "patients", category: "clinical", icon: "HeartPulse", status: "unavailable", dependencies: [], order: 60, viewPermission: "patients.view", managePermission: "patients.manage" },
+  { key: "professionals", name: "Profissionais", description: "Cadastro de profissionais. Implementação futura.", route: "professionals", category: "clinical", icon: "ContactRound", status: "unavailable", dependencies: [], order: 70, viewPermission: "professionals.view", managePermission: "professionals.manage" },
+  { key: "services", name: "Serviços", description: "Catálogo de serviços. Implementação futura.", route: "services", category: "operation", icon: "ListChecks", status: "unavailable", dependencies: [], order: 80, viewPermission: "services.view", managePermission: "services.manage" },
+  { key: "pilates", name: "Pilates", description: "Operação de Pilates. Implementação futura.", route: "pilates", category: "clinical", icon: "Activity", status: "unavailable", dependencies: ["patients", "professionals", "services", "agenda"], order: 90, viewPermission: "pilates.view", managePermission: "pilates.manage" },
+  { key: "records", name: "Prontuários", description: "Registros clínicos. Implementação futura.", route: "records", category: "clinical", icon: "ClipboardList", status: "unavailable", dependencies: ["patients", "professionals"], order: 100, viewPermission: "records.view", managePermission: "records.manage" },
+  { key: "inventory", name: "Estoque", description: "Controle de estoque. Implementação futura.", route: "inventory", category: "operation", icon: "Package", status: "unavailable", dependencies: [], order: 110, viewPermission: "inventory.view", managePermission: "inventory.manage" },
+];
+export function getTenantModule(key: string) {
+  return tenantModuleCatalog.find(module => module.key === key && module.status === "available");
+}

@@ -47,7 +47,7 @@ export default function LoginPage() {
       title="Entrar na plataforma"
       description="Acesse seu espaço de trabalho com segurança."
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert message={message} />
         <label className="block text-sm font-medium text-dim">
           E-mail

@@ -66,7 +66,7 @@ export default function SignupPage() {
       title="Criar sua conta"
       description="Comece a configurar seu espaço de trabalho."
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert message={message} success={success} />
         <label className="block text-sm font-medium text-dim">
           Nome completo

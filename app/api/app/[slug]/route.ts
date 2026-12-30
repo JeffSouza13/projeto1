@@ -4,10 +4,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getTenantModuleAccess } from "@/lib/auth/tenant-module-access";
 import { getTenantModule, type TenantModuleKey } from "@/lib/tenant-modules";
 
-const clientCreate = z.object({ full_name: z.string().trim().min(2).max(160), email: z.string().trim().email().or(z.literal("")), phone: z.string().trim().max(40), notes: z.string().trim().max(2000) });
-const appointmentCreate = z.object({ title: z.string().trim().min(2).max(160), customer_name: z.string().trim().max(160), starts_at: z.string().datetime({ offset: true }), notes: z.string().trim().max(2000) });
-const financeCreate = z.object({ description: z.string().trim().min(2).max(180), direction: z.enum(["income","expense"]), amount: z.coerce.number().finite().positive().max(9999999999.99), due_on: z.string().date(), notes: z.string().trim().max(2000) });
-
+import { clientCreate } from "@/modules/clients/schema";
+import { appointmentCreate } from "@/modules/agenda/schema";
+import { financeCreate } from "@/modules/finance/schema";
+import { readModuleSummary } from "@/modules/reports/service";
+import { isRecordModule, recordModules } from "@/modules/shared/registry";
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const slug = (await params).slug;
   const definition = getTenantModule(request.nextUrl.searchParams.get("module") || "");
@@ -18,17 +19,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (!auth.allowed) return NextResponse.json({ error: auth.reason === "module_unavailable" ? "Este módulo está desabilitado neste sistema." : "Você não possui permissão para acessar este módulo." }, { status: 403 });
   const db = createAdminClient();
   if (definition.key === "reports") {
-    const [customers, appointments, upcoming, finance] = await Promise.all([
-      db.from("tenant_customers").select("id", { count: "exact", head: true }).eq("system_id", auth.system.id).eq("status", "active"),
-      db.from("tenant_appointments").select("id", { count: "exact", head: true }).eq("system_id", auth.system.id),
-      db.from("tenant_appointments").select("id", { count: "exact", head: true }).eq("system_id", auth.system.id).eq("status", "scheduled").gte("starts_at", new Date().toISOString()),
-      db.from("tenant_finance_entries").select("id", { count: "exact", head: true }).eq("system_id", auth.system.id).eq("status", "pending"),
-    ]);
-    if (customers.error || appointments.error || upcoming.error || finance.error) return NextResponse.json({ error: "Não foi possível gerar os indicadores deste ambiente." }, { status: 500 });
-    return NextResponse.json({ summary: { active_customers: customers.count || 0, appointments: appointments.count || 0, upcoming_appointments: upcoming.count || 0, pending_finance_entries: finance.count || 0 } });
+    const summary = await readModuleSummary(slug, auth.system.id);
+    if (!summary) return NextResponse.json({ error: "Não foi possível gerar os indicadores." }, { status: 500 });
+    return NextResponse.json({ summary });
   }
-  const table = definition.key === "clients" ? "tenant_customers" : definition.key === "agenda" ? "tenant_appointments" : "tenant_finance_entries";
-  const orderColumn = definition.key === "clients" ? "created_at" : definition.key === "agenda" ? "starts_at" : "due_on";
+  if (!isRecordModule(definition.key)) return NextResponse.json({ error: "Módulo indisponível." }, { status: 404 });
+  const { table, order: orderColumn } = recordModules[definition.key];
   const { data, error } = await db.from(table).select("*").eq("system_id", auth.system.id).order(orderColumn, { ascending: definition.key === "agenda" }).limit(200);
   if (error) return NextResponse.json({ error: "Não foi possível consultar os registros do módulo." }, { status: 500 });
   return NextResponse.json({ items: data || [] });
@@ -39,7 +35,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const body = await request.json().catch(() => null);
   const key = typeof body?.module === "string" ? body.module : "";
   const definition = getTenantModule(key);
-  if (!definition || definition.key === "users" || definition.key === "reports") return NextResponse.json({ error: "Este módulo não aceita novos registros." }, { status: 404 });
+  if (!definition || !isRecordModule(definition.key)) return NextResponse.json({ error: "Este módulo não aceita novos registros." }, { status: 404 });
   const auth = await getTenantModuleAccess(slug, definition.key as TenantModuleKey, "manage");
   if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   if (!auth.system) return NextResponse.json({ error: "Sistema não encontrado ou indisponível." }, { status: 404 });

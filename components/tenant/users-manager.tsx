@@ -35,7 +35,7 @@ const permissionGroups: Array<{ title: string; keys: string[] }> = [
   { title: "Administração", keys: ["settings", "users"] },
 ];
 
-export function TenantUsersManager({ slug }: { slug: string }) {
+export function TenantUsersManager({ slug, currentUserId }: { slug: string; currentUserId: string }) {
   const [users, setUsers] = useState<Member[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
   const [drafts, setDrafts] = useState<Record<string, string[]>>({});
@@ -60,7 +60,6 @@ export function TenantUsersManager({ slug }: { slug: string }) {
       setUsers(nextUsers);
       setPermissions(data.permissions as Permission[]);
       setCanManage(data.can_manage);
-      setDrafts(Object.fromEntries(nextUsers.map((user) => [user.user_id, user.permission_keys])));
     } catch {
       setMessage("Não foi possível carregar os usuários. Tente novamente.");
     } finally {
@@ -98,7 +97,7 @@ export function TenantUsersManager({ slug }: { slug: string }) {
     }
   };
 
-  const update = async (userId: string, changes: Record<string, unknown>) => {
+  const update = async (userId: string, changes: Partial<Pick<Member, "role" | "status" | "permission_keys">>) => {
     setSavingUser(userId);
     setMessage("");
     try {
@@ -112,7 +111,17 @@ export function TenantUsersManager({ slug }: { slug: string }) {
         setMessage(data.error || "Não foi possível atualizar o usuário.");
         return;
       }
-      await load();
+      setUsers((current) => current.map((user) =>
+        user.user_id === userId ? { ...user, ...changes } : user,
+      ));
+      if (changes.permission_keys) {
+        setDrafts((current) => {
+          const next = { ...current };
+          delete next[userId];
+          return next;
+        });
+        setMessage("Permissões salvas.");
+      }
     } catch {
       setMessage("Não foi possível atualizar o usuário. Tente novamente.");
     } finally {
@@ -120,12 +129,12 @@ export function TenantUsersManager({ slug }: { slug: string }) {
     }
   };
 
-  const togglePermission = (userId: string, key: string) => {
+  const togglePermission = (user: Member, key: string) => {
     setDrafts((current) => {
-      const selected = current[userId] || [];
+      const selected = current[user.user_id] ?? user.permission_keys;
       return {
         ...current,
-        [userId]: selected.includes(key)
+        [user.user_id]: selected.includes(key)
           ? selected.filter((item) => item !== key)
           : [...selected, key],
       };
@@ -139,7 +148,7 @@ export function TenantUsersManager({ slug }: { slug: string }) {
 
   return (
     <div className="space-y-5">
-      {canManage ? (
+      {loading ? null : canManage ? (
         <Surface className="overflow-hidden">
           <div className="flex items-start gap-3 border-b border-border px-5 py-4 sm:px-6">
             <span className="mt-0.5 rounded-xl bg-brand-soft p-2 text-brand">
@@ -179,7 +188,7 @@ export function TenantUsersManager({ slug }: { slug: string }) {
                 <option value="admin">Administrador</option>
               </select>
             </label>
-            <Button disabled={saving} className="min-h-11 sm:col-span-2 lg:col-span-1">
+            <Button disabled={saving || !!savingUser} className="min-h-11 sm:self-end">
               {saving ? "Enviando convite…" : "Convidar usuário"}
             </Button>
           </form>
@@ -190,7 +199,7 @@ export function TenantUsersManager({ slug }: { slug: string }) {
         </p>
       )}
 
-      {message && <FormAlert message={message} success={["Convite enviado.", "Usuário vinculado."].includes(message)} />}
+      {message && <FormAlert message={message} success={["Convite enviado.", "Usuário vinculado.", "Permissões salvas."].includes(message)} />}
 
       <Surface className="overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
@@ -200,11 +209,13 @@ export function TenantUsersManager({ slug }: { slug: string }) {
           </div>
           <div className="text-sm text-muted">{users.length} {users.length === 1 ? "usuário" : "usuários"}</div>
         </div>
-        <div className="space-y-4 p-4 sm:px-6">
-          {table.controls}
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[700px] text-left text-sm">
-              <thead className="bg-background text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+        <div className="@container space-y-4 p-4 sm:px-6">
+          <div className="@max-[34rem]:[&_input]:basis-full @max-[20rem]:[&_select]:basis-full @max-[20rem]:[&_span]:mr-auto @max-[20rem]:[&_span]:ml-0">
+            {table.controls}
+          </div>
+          <div className="overflow-hidden rounded-xl border border-border">
+            <table className="block w-full text-left text-sm @min-[52rem]:table">
+              <thead className="hidden bg-background text-[11px] font-semibold uppercase tracking-[0.12em] text-muted @min-[52rem]:table-header-group">
                 <tr>
                   <th className="px-4 py-3">Usuário</th>
                   <th className="px-4 py-3">Função</th>
@@ -212,14 +223,14 @@ export function TenantUsersManager({ slug }: { slug: string }) {
                   <th className="px-4 py-3 text-right">Gerenciar</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="block divide-y divide-border @min-[52rem]:table-row-group">
                 {loading ? (
                   <tr><td colSpan={4} className="px-4 py-12 text-center text-muted">Carregando usuários…</td></tr>
                 ) : table.visible.length === 0 ? (
                   <tr><td colSpan={4} className="px-4 py-12 text-center text-muted">Nenhum usuário encontrado.</td></tr>
                 ) : table.visible.map((user) => {
                   const isExpanded = expanded.includes(user.user_id);
-                  const selected = drafts[user.user_id] || [];
+                  const selected = drafts[user.user_id] ?? user.permission_keys;
                   const saved = user.permission_keys;
                   const dirty = selected.length !== saved.length || selected.some((key) => !saved.includes(key));
                   return (
@@ -229,13 +240,14 @@ export function TenantUsersManager({ slug }: { slug: string }) {
                       permissions={configuredPermissions}
                       selected={selected}
                       isExpanded={isExpanded}
-                      canManage={canManage}
+                      canManage={canManage && currentUserId !== user.user_id}
+                      busy={saving || !!savingUser}
                       saving={savingUser === user.user_id}
                       dirty={dirty}
                       onToggleExpanded={() => setExpanded((current) => isExpanded ? current.filter((id) => id !== user.user_id) : [...current, user.user_id])}
                       onRoleChange={(role) => void update(user.user_id, { role })}
                       onStatusToggle={() => void update(user.user_id, { status: user.status === "active" ? "inactive" : "active" })}
-                      onPermissionToggle={(key) => togglePermission(user.user_id, key)}
+                      onPermissionToggle={(key) => togglePermission(user, key)}
                       onSavePermissions={() => void update(user.user_id, { permission_keys: selected })}
                     />
                   );
@@ -256,6 +268,7 @@ function UserRows({
   selected,
   isExpanded,
   canManage,
+  busy,
   saving,
   dirty,
   onToggleExpanded,
@@ -269,10 +282,11 @@ function UserRows({
   selected: string[];
   isExpanded: boolean;
   canManage: boolean;
+  busy: boolean;
   saving: boolean;
   dirty: boolean;
   onToggleExpanded: () => void;
-  onRoleChange: (role: string) => void;
+  onRoleChange: (role: Member["role"]) => void;
   onStatusToggle: () => void;
   onPermissionToggle: (key: string) => void;
   onSavePermissions: () => void;
@@ -283,41 +297,41 @@ function UserRows({
 
   return (
     <>
-      <tr className="align-middle">
-        <td className="px-4 py-4">
-          <p className="font-medium text-foreground">{user.email || "E-mail indisponível"}</p>
+      <tr className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-4 align-middle @min-[52rem]:table-row @min-[52rem]:[&>td]:p-4">
+        <td className="col-span-2 min-w-0">
+          <p className="font-medium wrap-anywhere text-foreground">{user.email || "E-mail indisponível"}</p>
           <p className="mt-1 text-xs text-muted">Vinculado em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(user.created_at))}</p>
         </td>
-        <td className="px-4 py-4">
+        <td className="min-w-0">
           <select
             aria-label={`Função de ${user.email}`}
-            disabled={!canManage || saving}
+            disabled={!canManage || busy}
             value={user.role}
-            onChange={(event) => onRoleChange(event.target.value)}
+            onChange={(event) => onRoleChange(event.target.value as Member["role"])}
             className="min-h-9 rounded-lg border border-border bg-surface px-3 text-sm disabled:opacity-60"
           >
             <option value="member">Funcionário</option>
             <option value="admin">Administrador</option>
           </select>
         </td>
-        <td className="px-4 py-4"><Status value={user.status} /></td>
-        <td className="px-4 py-4">
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" className="gap-2 px-3" onClick={onToggleExpanded}>
+        <td><Status value={user.status} /></td>
+        <td className="col-span-2 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-2 @min-[52rem]:justify-end">
+            <Button type="button" variant="secondary" aria-expanded={isExpanded} className="gap-2 px-3" onClick={onToggleExpanded}>
               <KeyRound aria-hidden="true" size={15} />
               {isExpanded ? "Fechar permissões" : "Permissões"}
               {isExpanded ? <ChevronUp aria-hidden="true" size={15} /> : <ChevronDown aria-hidden="true" size={15} />}
             </Button>
-            <Button type="button" variant="ghost" disabled={!canManage || saving} onClick={onStatusToggle}>
+            {canManage && <Button type="button" variant="ghost" disabled={busy} onClick={onStatusToggle}>
               {saving ? "Salvando…" : user.status === "active" ? "Desativar" : "Ativar"}
-            </Button>
+            </Button>}
           </div>
         </td>
       </tr>
       {isExpanded && (
-        <tr>
-          <td colSpan={4} className="bg-background px-4 py-4 sm:px-6">
-            <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+        <tr className="block @min-[52rem]:table-row">
+          <td colSpan={4} className="block bg-background p-3! @min-[52rem]:table-cell @min-[52rem]:p-4!">
+            <div className="min-w-0 wrap-anywhere @min-[34rem]:rounded-xl @min-[34rem]:border @min-[34rem]:border-border @min-[34rem]:bg-surface @min-[34rem]:p-5">
               {user.role === "admin" ? (
                 <div className="flex items-start gap-3 rounded-lg bg-brand-soft p-4 text-sm text-brand">
                   <KeyRound aria-hidden="true" className="mt-0.5 shrink-0" size={17} />
@@ -329,12 +343,12 @@ function UserRows({
                     <div><h3 className="font-semibold text-foreground">Permissões de funcionário</h3><p className="mt-1 text-sm text-muted">Marque o que esta pessoa pode consultar ou gerenciar.</p></div>
                     <span className="text-xs text-muted">{selected.length} selecionadas</span>
                   </div>
-                  <div className="grid gap-4 lg:grid-cols-2">
+                  <div className="grid gap-4 @min-[58rem]:grid-cols-2">
                     {permissionGroups.map((group) => {
                       const groupPermissions = available.filter((permission) => group.keys.includes(permission.key.split(".")[0] || ""));
                       if (groupPermissions.length === 0) return null;
                       return (
-                        <section key={group.title} className="rounded-xl border border-border p-4">
+                        <section key={group.title} className="rounded-xl border border-border bg-surface p-3 @min-[34rem]:p-4">
                           <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-muted">{group.title}</h4>
                           <div className="space-y-4">
                             {[manageable, viewable].map((bucket, bucketIndex) => {
@@ -343,7 +357,7 @@ function UserRows({
                               return (
                                 <div key={bucketIndex}>
                                   <p className="mb-2 text-xs font-medium text-muted">{bucketIndex === 0 ? "Gerenciar" : "Consultar"}</p>
-                                  <div className="grid gap-2 sm:grid-cols-2">
+                                  <div className="grid gap-2 @min-[34rem]:grid-cols-2">
                                     {entries.map((permission) => (
                                       <label key={permission.key} className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg px-2.5 py-2 text-sm text-foreground transition hover:bg-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
                                         <input
@@ -367,7 +381,7 @@ function UserRows({
                   </div>
                   {canManage && (
                     <div className="mt-4 flex justify-end">
-                      <Button type="button" disabled={!dirty || saving} onClick={onSavePermissions} className="gap-2">
+                      <Button type="button" disabled={!dirty || busy} onClick={onSavePermissions} className="gap-2">
                         <Save aria-hidden="true" size={15} />
                         {saving ? "Salvando…" : "Salvar permissões"}
                       </Button>

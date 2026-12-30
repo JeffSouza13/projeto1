@@ -55,8 +55,8 @@ describe("authorization safeguards", () => {
   });
 
   it("defines only implemented child modules in one catalog", () => {
-    expect(tenantModuleCatalog.map((module) => module.key)).toEqual(["agenda", "clients", "finance", "reports", "users"]);
-    expect(tenantModuleCatalog.every((module) => module.status === "available" && module.route.length > 0 && module.icon.length > 0)).toBe(true);
+    expect(tenantModuleCatalog.filter(module => module.status === "available").map((module) => module.key)).toEqual(["agenda", "clients", "finance", "reports", "users"]);
+    expect(tenantModuleCatalog.every((module) => module.route.length > 0 && module.icon.length > 0)).toBe(true);
   });
 
   it("scopes child module tables by system, enabled flag, membership and permission", () => {

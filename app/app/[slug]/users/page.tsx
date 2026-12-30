@@ -34,7 +34,7 @@ export default async function TenantUsersPage({
           </div>
           <LogoutButton />
         </header>
-        <TenantUsersManager slug={slug} />
+        <TenantUsersManager key={slug} slug={slug} currentUserId={access.user.id} />
       </div>
     </main>
   );

@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
       title="Definir nova senha"
       description="Escolha uma senha forte para proteger sua conta."
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert message={message} success={success} />
         <PasswordField
           label="Nova senha"

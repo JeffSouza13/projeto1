@@ -39,10 +39,31 @@ try {
     "/profile",
     "/admin/users",
     "/admin/systems",
+    "/app/ensaio/users",
   ]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/login/);
   }
+  expect((await page.request.get("/api/app/ensaio/users")).status()).toBe(401);
+
+  // Antes da hidratação, o envio nativo não pode incluir os campos na URL.
+  const native = await browser.newPage({ baseURL: "http://localhost:3100", javaScriptEnabled: false });
+  for (const path of ["/login", "/signup", "/forgot-password", "/reset-password"]) {
+    await native.goto(path);
+    await expect(native.locator("form")).toHaveAttribute("method", "post");
+    await native.route(
+      (url) => url.pathname === path,
+      (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<p>Envio interceptado</p>" }),
+      { times: 1 },
+    );
+    const request = native.waitForRequest((req) => req.isNavigationRequest());
+    await native.locator("form button:not([type=button])").last().click();
+    const submit = await request;
+    expect(submit.method()).toBe("POST");
+    expect(new URL(submit.url()).search).toBe("");
+    await expect(native.getByText("Envio interceptado")).toBeVisible();
+  }
+  await native.close();
   expect(errors).toEqual([]);
 } finally {
   await browser.close();

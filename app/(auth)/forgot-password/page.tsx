@@ -47,7 +47,7 @@ export default function ForgotPasswordPage() {
       title="Recuperar senha"
       description="Informe seu e-mail para receber um link seguro de recuperação."
     >
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      <form method="post" onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         <FormAlert message={message} success={success} />
         <label className="block text-sm font-medium text-dim">
           E-mail
