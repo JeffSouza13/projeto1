@@ -1,6 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 104" fill="none">
-  <rect x="3" y="3" width="98" height="98" rx="29" fill="#4338CA"/>
-  <path d="M29 67V37l24 15 23 15V37" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="52" cy="52" r="11" fill="#13D7B5" stroke="#4338CA" stroke-width="4"/>
-  <text x="120" y="68" fill="#172033" font-family="Inter,Arial,sans-serif" font-size="41" font-weight="750" letter-spacing="2">NÚCLEO</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 108" fill="none">
+  <g transform="translate(4 4)">
+    <path d="M52 2 91 24v45L52 92 13 69V24L52 2Z" stroke="#4338CA" stroke-width="13" stroke-linejoin="round"/>
+    <path d="m19 33 27-16 24 14-21 13 21 13-24 14-27-16" stroke="#141B38" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="m85 33-27-16-24 14 21 13-21 13 24 14 27-16" stroke="#4338CA" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="52" cy="44" r="9" fill="#12CFAE"/>
+  </g>
+  <text x="116" y="69" fill="#172033" font-family="Inter,Arial,sans-serif" font-size="43" font-weight="760" letter-spacing="1.7">NÚCLEO</text>
 </svg>
