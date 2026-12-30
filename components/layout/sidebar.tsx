@@ -12,8 +12,15 @@ import {
   Settings,
   Contact,
   ArrowLeftRight,
+  CalendarDays,
+  ContactRound,
+  WalletCards,
+  ChartNoAxesCombined,
+  UsersRound,
+  type LucideIcon,
 } from "lucide-react";
-export function navigation(admin: boolean, base: string) {
+import type { TenantNavigationModule } from "@/lib/tenant-modules";
+export function navigation(admin: boolean, base: string, tenantModules: TenantNavigationModule[] = [], showSettings = true, showEnvironments = false) {
   const items = [
     { href: base || "/dashboard", label: "Visão geral", Icon: LayoutDashboard },
   ];
@@ -35,7 +42,17 @@ export function navigation(admin: boolean, base: string) {
       { href: "/select-environment", label: "Ambientes", Icon: ArrowLeftRight },
     );
   items.push({ href: "/profile", label: "Meu perfil", Icon: UserRound });
-  return items;
+  if (!base) return items;
+  const icons: Record<string, LucideIcon> = { CalendarDays, ContactRound, WalletCards, ChartNoAxesCombined, UsersRound };
+  const moduleItems = tenantModules.map((module) => ({
+    href: module.key === "users" ? `${base}/${module.route}` : `${base}?module=${module.route}`,
+    label: module.name,
+    Icon: icons[module.icon] || Layers,
+  }));
+  const settings = items.find((item) => item.href === `${base}/settings`);
+  const environments = items.find((item) => item.href === "/select-environment");
+  const profile = items.find((item) => item.href === "/profile");
+  return [items[0], ...moduleItems, ...(showSettings && settings ? [settings] : []), ...(showEnvironments && environments ? [environments] : []), ...(profile ? [profile] : [])];
 }
 export function Sidebar({
   items,
@@ -54,7 +71,7 @@ export function Sidebar({
       <nav aria-label="Principal" className="space-y-1">
         {items.map(({ href, label, Icon }, i) => (
           <div key={href}>
-            {(i === 0 || i === 3 || href === "/profile") && (
+            {(i === 0 || (!items.some((item) => item.href.startsWith("/app/")) && i === 3) || href === "/profile") && (
               <p className="eyebrow px-3 pt-5 pb-2">
                 {i === 0
                   ? "Operação"

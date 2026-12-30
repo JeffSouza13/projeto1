@@ -1,10 +1,8 @@
-import { redirect } from "next/navigation";
-import {
-  getCurrentAccess,
-  getAuthorizedChildSystems,
-} from "@/lib/auth/authorization";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentAccess } from "@/lib/auth/authorization";
 import { TenantUsersManager } from "@/components/tenant/users-manager";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { getTenantModuleAccess } from "@/lib/auth/tenant-module-access";
 
 export default async function TenantUsersPage({
   params,
@@ -14,9 +12,8 @@ export default async function TenantUsersPage({
   const { slug } = await params;
   const access = await getCurrentAccess();
   if (!access.user || !access.profile) redirect("/login");
-  const { systems } = await getAuthorizedChildSystems();
-  const system = systems.find((item) => item.slug === slug);
-  if (!system) redirect(`/app/${slug}`);
+  const moduleAccess = await getTenantModuleAccess(slug, "users", "view");
+  if (!moduleAccess.allowed) notFound();
   return (
     <main className="min-h-screen bg-background px-5 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl">

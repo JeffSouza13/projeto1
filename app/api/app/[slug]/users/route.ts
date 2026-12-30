@@ -12,6 +12,8 @@ async function getContext(slug: string, requiredPermission?: "users.view" | "use
   const admin = createAdminClient();
   const { data: system } = await admin.from("child_systems").select("id, client_id, name, status").eq("slug", slug).maybeSingle();
   if (!system) return { access, system: null, allowed: false };
+  const { data: moduleFlag } = await admin.from("system_modules").select("enabled").eq("system_id", system.id).eq("module_key", "users").maybeSingle();
+  if (!moduleFlag?.enabled) return { access, system, allowed: false };
   if (isPlatformManager(access.profile)) return { access, system, allowed: true };
   if (system.status !== "active") return { access, system, allowed: false };
   const { data: membership } = await admin.from("child_system_memberships").select("role, status").eq("system_id", system.id).eq("user_id", access.user.id).maybeSingle();

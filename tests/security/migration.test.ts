@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { tenantModuleCatalog } from "../../lib/tenant-modules";
 
 const projectRoot = fileURLToPath(new URL("../..", import.meta.url));
 const baseMigration = readFileSync(`${projectRoot}/supabase/migrations/202612260001_create_profiles.sql`, "utf8");
@@ -9,6 +10,8 @@ const parentChildMigration = readFileSync(`${projectRoot}/supabase/migrations/20
 const foundationMigration = readFileSync(`${projectRoot}/supabase/migrations/202612280003_platform_management_foundation.sql`, "utf8");
 const systemPermissionsMigration = readFileSync(`${projectRoot}/supabase/migrations/202612280006_system_permissions.sql`, "utf8");
 const adminRoute = readFileSync(`${projectRoot}/app/api/admin/users/route.ts`, "utf8");
+const tenantModulesMigration = readFileSync(`${projectRoot}/supabase/migrations/20261230124356_nucleo_tenant_modules.sql`, "utf8");
+const tenantModuleApi = readFileSync(`${projectRoot}/app/api/app/[slug]/route.ts`, "utf8");
 
 describe("authorization safeguards", () => {
   it("keeps role and status protected at database level", () => {
@@ -49,5 +52,20 @@ describe("authorization safeguards", () => {
     expect(systemPermissionsMigration).toContain("private.has_system_permission");
     expect(systemPermissionsMigration).toContain("alter table public.system_member_permissions enable row level security");
     expect(systemPermissionsMigration).toContain("revoke insert, update, delete on public.system_member_permissions");
+  });
+
+  it("defines only implemented child modules in one catalog", () => {
+    expect(tenantModuleCatalog.map((module) => module.key)).toEqual(["agenda", "clients", "finance", "reports", "users"]);
+    expect(tenantModuleCatalog.every((module) => module.status === "available" && module.route.length > 0 && module.icon.length > 0)).toBe(true);
+  });
+
+  it("scopes child module tables by system, enabled flag, membership and permission", () => {
+    expect(tenantModulesMigration).toContain("create or replace function private.has_enabled_system_module");
+    expect(tenantModulesMigration).toContain("alter table public.tenant_customers enable row level security");
+    expect(tenantModulesMigration).toContain("private.has_system_permission(system_id,'clients.view')");
+    expect(tenantModulesMigration).toContain("private.has_system_permission(system_id,'agenda.manage')");
+    expect(tenantModulesMigration).toContain("private.has_system_permission(system_id,'finance.view')");
+    expect(tenantModuleApi).toContain("getTenantModuleAccess");
+    expect(tenantModuleApi).toContain(".eq(\"system_id\", auth.system.id)");
   });
 });

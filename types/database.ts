@@ -73,6 +73,24 @@ export type Database = {
         Update: { id?: string; system_id?: string; user_id?: string; permission_id?: string; created_at?: string };
         Relationships: [];
       };
+      tenant_customers: {
+        Row: { id: string; system_id: string; full_name: string; email: string | null; phone: string | null; notes: string; status: "active" | "inactive"; created_at: string; updated_at: string };
+        Insert: { id?: string; system_id: string; full_name: string; email?: string | null; phone?: string | null; notes?: string; status?: "active" | "inactive"; created_at?: string; updated_at?: string };
+        Update: { id?: string; system_id?: string; full_name?: string; email?: string | null; phone?: string | null; notes?: string; status?: "active" | "inactive"; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      tenant_appointments: {
+        Row: { id: string; system_id: string; title: string; customer_name: string; starts_at: string; status: "scheduled" | "completed" | "canceled"; notes: string; created_at: string; updated_at: string };
+        Insert: { id?: string; system_id: string; title: string; customer_name?: string; starts_at: string; status?: "scheduled" | "completed" | "canceled"; notes?: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; system_id?: string; title?: string; customer_name?: string; starts_at?: string; status?: "scheduled" | "completed" | "canceled"; notes?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      tenant_finance_entries: {
+        Row: { id: string; system_id: string; description: string; direction: "income" | "expense"; amount: number; due_on: string; status: "pending" | "paid" | "canceled"; notes: string; created_at: string; updated_at: string };
+        Insert: { id?: string; system_id: string; description: string; direction: "income" | "expense"; amount: number; due_on: string; status?: "pending" | "paid" | "canceled"; notes?: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; system_id?: string; description?: string; direction?: "income" | "expense"; amount?: number; due_on?: string; status?: "pending" | "paid" | "canceled"; notes?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: { provision_child_system: { Args: { payload: Record<string, unknown>; actor: string }; Returns: Database["public"]["Tables"]["child_systems"]["Row"] }; provision_client_account: { Args: { payload: Record<string, unknown>; account_id: string; actor: string }; Returns: Database["public"]["Tables"]["clients"]["Row"] } };

@@ -1,6 +1,7 @@
 import { Workspace } from "@/components/layout/topbar";
 import { getAuthorizedChildSystems } from "@/lib/auth/authorization";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { tenantModuleCatalog, type TenantNavigationModule } from "@/lib/tenant-modules";
 export default async function TenantLayout({
   children,
   params,
@@ -13,36 +14,30 @@ export default async function TenantLayout({
   const system = systems.find((s) => s.slug === slug);
   if (!system || !access.profile) return children;
   const db = await createServerSupabaseClient();
-  const member = system.role === "member";
-  const [{ data }, grants, catalog] = await Promise.all([
+  const [{ data }, { data: enabledRows }] = await Promise.all([
     db
       .from("system_branding")
       .select("company_name,primary_color,secondary_color,logo_url")
       .eq("system_id", system.id)
       .maybeSingle(),
-    member
-      ? db
-          .from("system_member_permissions")
-          .select("permission_id")
-          .eq("system_id", system.id)
-          .eq("user_id", access.profile.id)
-      : null,
-    member ? db.from("system_permissions").select("id,key") : null,
+    db.from("system_modules").select("module_key").eq("system_id", system.id).eq("enabled", true),
   ]);
-  const hiddenLinks = member
-    ? ["users", "settings"]
-        .filter(
-          (section) =>
-            !catalog?.data?.some(
-              (p) =>
-                p.key === section + ".view" &&
-                grants?.data?.some((g) => g.permission_id === p.id),
-            ),
-        )
-        .map((section) => "/app/" + slug + "/" + section)
+  const enabled = new Set((enabledRows || []).map((row) => row.module_key));
+  const member = system.role === "member";
+  let permissionKeys = new Set<string>();
+  if (member) {
+    const needed: string[] = [...tenantModuleCatalog.map((module) => module.viewPermission).filter(Boolean) as string[], "settings.view"];
+    const { data: permissionRows } = await db.from("system_permissions").select("id,key").in("key", needed);
+    const { data: assignedRows } = await db.from("system_member_permissions").select("permission_id").eq("system_id", system.id).eq("user_id", access.profile.id);
+    const assignedIds = new Set((assignedRows || []).map((row) => row.permission_id));
+    permissionKeys = new Set((permissionRows || []).filter((row) => assignedIds.has(row.id)).map((row) => row.key));
+  }
+  const tenantModules: TenantNavigationModule[] = system.role
+    ? tenantModuleCatalog
+        .filter((module) => enabled.has(module.key) && (system.role === "admin" || (module.viewPermission ? permissionKeys.has(module.viewPermission) : false)))
+        .map(({ key, name, route, icon, order }) => ({ key, name, route, icon, order }))
     : [];
-  if (systems.length < 2 || !system.role)
-    hiddenLinks.push("/select-environment");
+  const showTenantSettings = system.role === "admin" || permissionKeys.has("settings.view");
   const colors: Record<string, string> = {};
   for (const [key, value] of [
     ["--indigo", data?.primary_color],
@@ -61,8 +56,10 @@ export default async function TenantLayout({
   return (
     <div style={colors as React.CSSProperties} className="tenant">
       <Workspace
-        hiddenLinks={hiddenLinks}
         base={"/app/" + slug}
+        tenantModules={tenantModules}
+        showTenantSettings={showTenantSettings}
+        showEnvironmentSwitcher={Boolean(system.role && systems.length > 1)}
         name={access.profile.full_name}
         title={data?.company_name || system.name}
         logo={

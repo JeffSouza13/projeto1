@@ -1,9 +1,10 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Bell, Menu, Search, X } from "lucide-react";
 import Link from "next/link";
 import { Sidebar, navigation } from "./sidebar";
+import type { TenantNavigationModule } from "@/lib/tenant-modules";
 function subscribe(cb: () => void) {
   window.addEventListener("online", cb);
   window.addEventListener("offline", cb);
@@ -20,6 +21,9 @@ export function Workspace({
   base = "",
   title = "Núcleo",
   logo,
+  tenantModules = [],
+  showTenantSettings = true,
+  showEnvironmentSwitcher = false,
 }: {
   children: ReactNode;
   hiddenLinks?: string[];
@@ -28,8 +32,12 @@ export function Workspace({
   base?: string;
   title?: string;
   logo?: string;
+  tenantModules?: TenantNavigationModule[];
+  showTenantSettings?: boolean;
+  showEnvironmentSwitcher?: boolean;
 }) {
   const path = usePathname();
+  const searchParams = useSearchParams();
   const online = useSyncExternalStore(
     subscribe,
     () => navigator.onLine,
@@ -38,11 +46,14 @@ export function Workspace({
   const dialog = useRef<HTMLDialogElement>(null);
   const [panel, setPanel] = useState("Menu");
   const [query, setQuery] = useState("");
-  const items = navigation(admin, base).filter(
+  const items = navigation(admin, base, tenantModules, showTenantSettings, showEnvironmentSwitcher).filter(
     (x) => !hiddenLinks.includes(x.href),
   );
   const current =
-    items.find((x) => x.href === path) ??
+    items.find((x) => {
+      const link = new URL(x.href, "https://nucleo.local");
+      return link.pathname === path && (link.searchParams.get("module") || null) === searchParams.get("module");
+    }) ??
     items.find((x) => path.startsWith(x.href + "/"));
   const close = () => dialog.current?.close();
   const open = (s: string) => {
