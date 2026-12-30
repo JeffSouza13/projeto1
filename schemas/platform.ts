@@ -29,3 +29,25 @@ export const systemSchema = z.object({
   description: z.string().trim().optional(),
   access_domain: z.string().trim().optional(),
 });
+
+export const clientProvisionSchema = clientSchema.pick({
+  company_name: true,
+  responsible_name: true,
+  email: true,
+  phone: true,
+  document: true,
+  notes: true,
+}).extend({
+  password: z.string().min(12, "Use uma senha inicial com pelo menos 12 caracteres."),
+  confirm_password: z.string(),
+}).refine((values) => values.password === values.confirm_password, {
+  path: ["confirm_password"],
+  message: "As senhas não correspondem.",
+});
+
+export const systemProvisionSchema = systemSchema.pick({
+  name: true,
+  client_id: true,
+  system_type: true,
+  description: true,
+});

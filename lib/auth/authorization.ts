@@ -53,5 +53,12 @@ export async function resolvePostLoginPath() {
   if (isPlatformManager(access.profile)) return "/dashboard";
   if (systems.length === 1) return `/app/${systems[0].slug}`;
   if (systems.length > 1) return "/select-environment";
+  const supabase = await createServerSupabaseClient();
+  const { data: memberships } = await supabase.from("child_system_memberships").select("system_id").eq("user_id", access.user.id).eq("status", "active");
+  if (memberships?.length) {
+    const admin = createAdminClient();
+    const { data: unavailable } = await admin.from("child_systems").select("slug,status").in("id", memberships.map((item) => item.system_id)).eq("status", "suspended").limit(1).maybeSingle();
+    if (unavailable) return `/access-unavailable?system=${encodeURIComponent(unavailable.slug)}`;
+  }
   return "/access-pending";
 }

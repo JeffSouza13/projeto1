@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePlatformPermission } from "@/lib/auth/authorization";
-import { systemSchema } from "@/schemas/platform";
+import { systemProvisionSchema, systemSchema } from "@/schemas/platform";
 
 export async function GET() {
   const auth = await requirePlatformPermission("systems.view");
@@ -17,10 +17,12 @@ export async function POST(request: NextRequest) {
   const auth = await requirePlatformPermission("systems.create");
   if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   if (!auth.allowed) return NextResponse.json({ error: "Você não possui permissão para criar sistemas." }, { status: 403 });
-  const parsed = systemSchema.safeParse(await request.json().catch(() => null));
+  const parsed = systemProvisionSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Dados inválidos." }, { status: 400 });
   const admin = createAdminClient();
-  const { data, error } = await admin.rpc("provision_child_system", { payload: parsed.data, actor: auth.access.user.id });
+  const base = parsed.data.name.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36) || "sistema";
+  const payload = { ...parsed.data, slug: `${base}-${crypto.randomUUID().slice(0, 8)}` };
+  const { data, error } = await admin.rpc("provision_child_system", { payload, actor: auth.access.user.id });
   if (error) return NextResponse.json({ error: error.code === "23505" ? "Este identificador já está em uso." : "Não foi possível criar o sistema." }, { status: 500 });
   return NextResponse.json({ system: data }, { status: 201 });
 }

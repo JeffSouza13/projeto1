@@ -20,9 +20,9 @@ export type Database = {
         Relationships: [];
       };
       clients: {
-        Row: { id: string; company_name: string; responsible_name: string; email: string; phone: string | null; document: string | null; address: string | null; notes: string | null; status: "active" | "inactive" | "archived"; created_at: string; updated_at: string; trade_name: string | null; person_type: string | null; segment: string | null; whatsapp: string | null; postal_code: string | null; street: string | null; address_number: string | null; complement: string | null; district: string | null; city: string | null; state: string | null };
-        Insert: { id?: string; company_name: string; responsible_name: string; email: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null };
-        Update: { id?: string; company_name?: string; responsible_name?: string; email?: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null };
+        Row: { id: string; company_name: string; responsible_name: string; email: string; phone: string | null; document: string | null; address: string | null; notes: string | null; status: "active" | "inactive" | "archived"; created_at: string; updated_at: string; trade_name: string | null; person_type: string | null; segment: string | null; whatsapp: string | null; postal_code: string | null; street: string | null; address_number: string | null; complement: string | null; district: string | null; city: string | null; state: string | null; account_user_id: string | null };
+        Insert: { id?: string; company_name: string; responsible_name: string; email: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null; account_user_id?: string | null };
+        Update: { id?: string; company_name?: string; responsible_name?: string; email?: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null; account_user_id?: string | null };
         Relationships: [];
       };
       platform_permissions: {
@@ -75,7 +75,7 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: { provision_child_system: { Args: { payload: Record<string, unknown>; actor: string }; Returns: Database["public"]["Tables"]["child_systems"]["Row"] } };
+    Functions: { provision_child_system: { Args: { payload: Record<string, unknown>; actor: string }; Returns: Database["public"]["Tables"]["child_systems"]["Row"] }; provision_client_account: { Args: { payload: Record<string, unknown>; account_id: string; actor: string }; Returns: Database["public"]["Tables"]["clients"]["Row"] } };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
