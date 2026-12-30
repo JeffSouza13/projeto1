@@ -1,8 +1,10 @@
 "use client";
+
 import { FormAlert } from "@/components/auth/auth-card";
 import { useTable, Status } from "@/components/ui/table";
-
-import { useEffect, useState } from "react";
+import { Button, Input, Surface } from "@/components/ui/primitives";
+import { ChevronDown, ChevronUp, KeyRound, Save, UserPlus } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 type Permission = { key: string; name: string; description: string };
 type Member = {
@@ -14,231 +16,369 @@ type Member = {
   permission_keys: string[];
 };
 
+const permissionLabels: Record<string, string> = {
+  "agenda.view": "Consultar agendamentos",
+  "agenda.manage": "Gerenciar agendamentos",
+  "clients.view": "Consultar clientes do estabelecimento",
+  "clients.manage": "Gerenciar clientes do estabelecimento",
+  "finance.view": "Consultar financeiro",
+  "finance.manage": "Gerenciar financeiro",
+  "reports.view": "Consultar relatórios",
+  "settings.view": "Consultar configurações",
+  "settings.manage": "Gerenciar configurações",
+  "users.view": "Consultar usuários",
+  "users.manage": "Gerenciar usuários",
+};
+
+const permissionGroups: Array<{ title: string; keys: string[] }> = [
+  { title: "Operação", keys: ["agenda", "clients", "finance", "reports"] },
+  { title: "Administração", keys: ["settings", "users"] },
+];
+
 export function TenantUsersManager({ slug }: { slug: string }) {
   const [users, setUsers] = useState<Member[]>([]);
   const [permissions, setPermissions] = useState<Permission[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, string[]>>({});
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [canManage, setCanManage] = useState(false);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    full_name: "",
-    email: "",
-    role: "member",
-  });
-  const load = async () => {
-    const response = await fetch(`/api/app/${slug}/users`, {
-      cache: "no-store",
-    });
-    const data = await response.json();
-    if (!response.ok)
-      setMessage(data.error || "Não foi possível carregar os usuários.");
-    else {
-      setUsers(data.users);
-      setPermissions(data.permissions);
-      setCanManage(data.can_manage);
-    }
-  };
-  useEffect(() => {
-    let active = true;
-    const request = async () => {
-      const response = await fetch(`/api/app/${slug}/users`, {
-        cache: "no-store",
-      });
+  const [savingUser, setSavingUser] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState({ full_name: "", email: "", role: "member" });
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/app/${slug}/users`, { cache: "no-store" });
       const data = await response.json();
-      if (!active) return;
-      if (!response.ok)
+      if (!response.ok) {
         setMessage(data.error || "Não foi possível carregar os usuários.");
-      else {
-        setUsers(data.users);
-        setPermissions(data.permissions);
-        setCanManage(data.can_manage);
+        return;
       }
-    };
-    void request();
-    return () => {
-      active = false;
-    };
+      const nextUsers = data.users as Member[];
+      setUsers(nextUsers);
+      setPermissions(data.permissions as Permission[]);
+      setCanManage(data.can_manage);
+      setDrafts(Object.fromEntries(nextUsers.map((user) => [user.user_id, user.permission_keys])));
+    } catch {
+      setMessage("Não foi possível carregar os usuários. Tente novamente.");
+    } finally {
+      setLoading(false);
+    }
   }, [slug]);
-  const invite = async (event: React.FormEvent) => {
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const invite = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
     setMessage("");
-    const response = await fetch(`/api/app/${slug}/users`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const data = await response.json();
-    if (!response.ok)
-      setMessage(data.error || "Não foi possível convidar o usuário.");
-    else {
+    try {
+      const response = await fetch(`/api/app/${slug}/users`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error || "Não foi possível convidar o usuário.");
+        return;
+      }
       setForm({ full_name: "", email: "", role: "member" });
       setMessage(data.invited ? "Convite enviado." : "Usuário vinculado.");
       await load();
+    } catch {
+      setMessage("Não foi possível convidar o usuário. Tente novamente.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
-  const update = async (user_id: string, changes: Record<string, unknown>) => {
-    const response = await fetch(`/api/app/${slug}/users`, {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ user_id, ...changes }),
+
+  const update = async (userId: string, changes: Record<string, unknown>) => {
+    setSavingUser(userId);
+    setMessage("");
+    try {
+      const response = await fetch(`/api/app/${slug}/users`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ user_id: userId, ...changes }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setMessage(data.error || "Não foi possível atualizar o usuário.");
+        return;
+      }
+      await load();
+    } catch {
+      setMessage("Não foi possível atualizar o usuário. Tente novamente.");
+    } finally {
+      setSavingUser("");
+    }
+  };
+
+  const togglePermission = (userId: string, key: string) => {
+    setDrafts((current) => {
+      const selected = current[userId] || [];
+      return {
+        ...current,
+        [userId]: selected.includes(key)
+          ? selected.filter((item) => item !== key)
+          : [...selected, key],
+      };
     });
-    const data = await response.json();
-    if (!response.ok) setMessage(data.error || "Não foi possível atualizar.");
-    else await load();
   };
+
   const table = useTable(users, true);
+  const configuredPermissions = permissions.filter((permission) =>
+    Object.hasOwn(permissionLabels, permission.key),
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {canManage ? (
-        <form
-          onSubmit={invite}
-          className="grid gap-3 rounded-2xl border border-border bg-surface p-6 shadow-card sm:grid-cols-[1fr_1fr_180px_auto]"
-        >
-          <label className="block">
-            Nome completo
-            <input
+        <Surface className="overflow-hidden">
+          <div className="flex items-start gap-3 border-b border-border px-5 py-4 sm:px-6">
+            <span className="mt-0.5 rounded-xl bg-brand-soft p-2 text-brand">
+              <UserPlus aria-hidden="true" size={18} />
+            </span>
+            <div>
+              <h2 className="font-semibold text-foreground">Adicionar usuário</h2>
+              <p className="mt-1 text-sm text-muted">Convide alguém para este ambiente e escolha o nível de acesso.</p>
+            </div>
+          </div>
+          <form onSubmit={invite} className="grid gap-4 p-5 sm:grid-cols-2 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_190px_auto] lg:items-end">
+            <Input
+              label="Nome completo"
+              autoComplete="name"
               required
               value={form.full_name}
-              onChange={(event) =>
-                setForm({ ...form, full_name: event.target.value })
-              }
-              aria-label="Nome completo"
-              placeholder="Nome completo"
-              className="rounded-xl border border-border px-3.5 py-3 text-sm outline-none focus:border-brand"
+              onChange={(event) => setForm({ ...form, full_name: event.target.value })}
+              placeholder="Ex.: Maria da Silva"
             />
-          </label>
-          <label className="block">
-            E-mail
-            <input
-              required
+            <Input
+              label="E-mail"
               type="email"
+              autoComplete="email"
+              required
               value={form.email}
-              onChange={(event) =>
-                setForm({ ...form, email: event.target.value })
-              }
-              aria-label="E-mail"
-              placeholder="E-mail"
-              className="rounded-xl border border-border px-3.5 py-3 text-sm outline-none focus:border-brand"
+              onChange={(event) => setForm({ ...form, email: event.target.value })}
+              placeholder="nome@empresa.com"
             />
-          </label>
+            <label className="block text-sm font-medium text-foreground">
+              Função inicial
+              <select
+                value={form.role}
+                onChange={(event) => setForm({ ...form, role: event.target.value })}
+                className="mt-2 min-h-11 w-full rounded-xl border border-border bg-surface px-3.5 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand-soft"
+              >
+                <option value="member">Funcionário</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </label>
+            <Button disabled={saving} className="min-h-11 sm:col-span-2 lg:col-span-1">
+              {saving ? "Enviando convite…" : "Convidar usuário"}
+            </Button>
+          </form>
+        </Surface>
+      ) : (
+        <p className="rounded-xl border border-border bg-surface p-4 text-sm text-muted">
+          Você possui acesso somente para consulta neste ambiente.
+        </p>
+      )}
+
+      {message && <FormAlert message={message} success={["Convite enviado.", "Usuário vinculado."].includes(message)} />}
+
+      <Surface className="overflow-hidden">
+        <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div>
+            <h2 className="font-semibold text-foreground">Acessos do ambiente</h2>
+            <p className="mt-1 text-sm text-muted">Funções, permissões e situação dos usuários vinculados.</p>
+          </div>
+          <div className="text-sm text-muted">{users.length} {users.length === 1 ? "usuário" : "usuários"}</div>
+        </div>
+        <div className="space-y-4 p-4 sm:px-6">
+          {table.controls}
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[700px] text-left text-sm">
+              <thead className="bg-background text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+                <tr>
+                  <th className="px-4 py-3">Usuário</th>
+                  <th className="px-4 py-3">Função</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3 text-right">Gerenciar</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {loading ? (
+                  <tr><td colSpan={4} className="px-4 py-12 text-center text-muted">Carregando usuários…</td></tr>
+                ) : table.visible.length === 0 ? (
+                  <tr><td colSpan={4} className="px-4 py-12 text-center text-muted">Nenhum usuário encontrado.</td></tr>
+                ) : table.visible.map((user) => {
+                  const isExpanded = expanded.includes(user.user_id);
+                  const selected = drafts[user.user_id] || [];
+                  const saved = user.permission_keys;
+                  const dirty = selected.length !== saved.length || selected.some((key) => !saved.includes(key));
+                  return (
+                    <UserRows
+                      key={user.user_id}
+                      user={user}
+                      permissions={configuredPermissions}
+                      selected={selected}
+                      isExpanded={isExpanded}
+                      canManage={canManage}
+                      saving={savingUser === user.user_id}
+                      dirty={dirty}
+                      onToggleExpanded={() => setExpanded((current) => isExpanded ? current.filter((id) => id !== user.user_id) : [...current, user.user_id])}
+                      onRoleChange={(role) => void update(user.user_id, { role })}
+                      onStatusToggle={() => void update(user.user_id, { status: user.status === "active" ? "inactive" : "active" })}
+                      onPermissionToggle={(key) => togglePermission(user.user_id, key)}
+                      onSavePermissions={() => void update(user.user_id, { permission_keys: selected })}
+                    />
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted">Administradores têm acesso completo neste ambiente. Funcionários recebem somente as permissões selecionadas.</p>
+        </div>
+      </Surface>
+    </div>
+  );
+}
+
+function UserRows({
+  user,
+  permissions,
+  selected,
+  isExpanded,
+  canManage,
+  saving,
+  dirty,
+  onToggleExpanded,
+  onRoleChange,
+  onStatusToggle,
+  onPermissionToggle,
+  onSavePermissions,
+}: {
+  user: Member;
+  permissions: Permission[];
+  selected: string[];
+  isExpanded: boolean;
+  canManage: boolean;
+  saving: boolean;
+  dirty: boolean;
+  onToggleExpanded: () => void;
+  onRoleChange: (role: string) => void;
+  onStatusToggle: () => void;
+  onPermissionToggle: (key: string) => void;
+  onSavePermissions: () => void;
+}) {
+  const available = permissions.filter((permission) => permission.key.endsWith(".view") || permission.key.endsWith(".manage"));
+  const manageable = available.filter((permission) => permission.key.endsWith(".manage"));
+  const viewable = available.filter((permission) => permission.key.endsWith(".view"));
+
+  return (
+    <>
+      <tr className="align-middle">
+        <td className="px-4 py-4">
+          <p className="font-medium text-foreground">{user.email || "E-mail indisponível"}</p>
+          <p className="mt-1 text-xs text-muted">Vinculado em {new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(user.created_at))}</p>
+        </td>
+        <td className="px-4 py-4">
           <select
-            aria-label="Função"
-            value={form.role}
-            onChange={(event) => setForm({ ...form, role: event.target.value })}
-            className="rounded-xl border border-border bg-surface px-3.5 py-3 text-sm"
+            aria-label={`Função de ${user.email}`}
+            disabled={!canManage || saving}
+            value={user.role}
+            onChange={(event) => onRoleChange(event.target.value)}
+            className="min-h-9 rounded-lg border border-border bg-surface px-3 text-sm disabled:opacity-60"
           >
             <option value="member">Funcionário</option>
             <option value="admin">Administrador</option>
           </select>
-          <button
-            disabled={saving}
-            className="rounded-xl bg-brand px-5 py-3 text-sm font-semibold text-white disabled:opacity-60"
-          >
-            {saving ? "Enviando..." : "Convidar"}
-          </button>
-        </form>
-      ) : (
-        <p className="rounded-xl border border-border bg-surface p-5 text-sm text-muted">
-          Você possui acesso somente de consulta neste ambiente.
-        </p>
-      )}
-      <FormAlert message={message} success={["Convite enviado.", "Usuário vinculado."].includes(message)} />
-      {table.controls}
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-        <table className="min-w-full divide-y divide-border text-left text-sm">
-          <thead className="bg-background text-xs uppercase text-muted">
-            <tr>
-              <th className="px-5 py-4">E-mail</th>
-              <th className="px-5 py-4">Função</th>
-              <th className="px-5 py-4">Permissões</th>
-              <th className="px-5 py-4">Status</th>
-              <th className="px-5 py-4">Ações</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {table.visible.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-muted">
-                  Nenhum usuário vinculado.
-                </td>
-              </tr>
-            ) : (
-              table.visible.map((user) => (
-                <tr key={user.user_id}>
-                  <td className="px-5 py-4 text-foreground">{user.email}</td>
-                  <td className="px-5 py-4">
-                    <select
-                      aria-label="Selecionar função ou ambiente"
-                      disabled={!canManage}
-                      value={user.role}
-                      onChange={(event) =>
-                        void update(user.user_id, { role: event.target.value })
-                      }
-                      className="rounded-lg border border-border bg-surface px-2 py-1.5 text-xs"
-                    >
-                      <option value="member">Funcionário</option>
-                      <option value="admin">Administrador</option>
-                    </select>
-                  </td>
-                  <td className="min-w-64 px-5 py-4">
-                    <div className="space-y-2">
-                      {permissions.map((permission) => (
-                        <label
-                          key={permission.key}
-                          className="flex items-center gap-2 text-xs text-dim"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={user.permission_keys.includes(
-                              permission.key,
-                            )}
-                            disabled={!canManage || user.role === "admin"}
-                            onChange={(event) =>
-                              void update(user.user_id, {
-                                permission_keys: event.target.checked
-                                  ? [...user.permission_keys, permission.key]
-                                  : user.permission_keys.filter(
-                                      (key) => key !== permission.key,
-                                    ),
-                              })
-                            }
-                            className="accent-brand"
-                          />
-                          {permission.name}
-                        </label>
-                      ))}
+        </td>
+        <td className="px-4 py-4"><Status value={user.status} /></td>
+        <td className="px-4 py-4">
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" className="gap-2 px-3" onClick={onToggleExpanded}>
+              <KeyRound aria-hidden="true" size={15} />
+              {isExpanded ? "Fechar permissões" : "Permissões"}
+              {isExpanded ? <ChevronUp aria-hidden="true" size={15} /> : <ChevronDown aria-hidden="true" size={15} />}
+            </Button>
+            <Button type="button" variant="ghost" disabled={!canManage || saving} onClick={onStatusToggle}>
+              {saving ? "Salvando…" : user.status === "active" ? "Desativar" : "Ativar"}
+            </Button>
+          </div>
+        </td>
+      </tr>
+      {isExpanded && (
+        <tr>
+          <td colSpan={4} className="bg-background px-4 py-4 sm:px-6">
+            <div className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+              {user.role === "admin" ? (
+                <div className="flex items-start gap-3 rounded-lg bg-brand-soft p-4 text-sm text-brand">
+                  <KeyRound aria-hidden="true" className="mt-0.5 shrink-0" size={17} />
+                  <div><p className="font-semibold">Acesso completo</p><p className="mt-1">A função Administrador já inclui todas as permissões deste sistema.</p></div>
+                </div>
+              ) : (
+                <>
+                  <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                    <div><h3 className="font-semibold text-foreground">Permissões de funcionário</h3><p className="mt-1 text-sm text-muted">Marque o que esta pessoa pode consultar ou gerenciar.</p></div>
+                    <span className="text-xs text-muted">{selected.length} selecionadas</span>
+                  </div>
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {permissionGroups.map((group) => {
+                      const groupPermissions = available.filter((permission) => group.keys.includes(permission.key.split(".")[0] || ""));
+                      if (groupPermissions.length === 0) return null;
+                      return (
+                        <section key={group.title} className="rounded-xl border border-border p-4">
+                          <h4 className="mb-3 text-xs font-semibold uppercase tracking-[0.1em] text-muted">{group.title}</h4>
+                          <div className="space-y-4">
+                            {[manageable, viewable].map((bucket, bucketIndex) => {
+                              const entries = groupPermissions.filter((permission) => bucket.includes(permission));
+                              if (entries.length === 0) return null;
+                              return (
+                                <div key={bucketIndex}>
+                                  <p className="mb-2 text-xs font-medium text-muted">{bucketIndex === 0 ? "Gerenciar" : "Consultar"}</p>
+                                  <div className="grid gap-2 sm:grid-cols-2">
+                                    {entries.map((permission) => (
+                                      <label key={permission.key} className="flex min-h-10 cursor-pointer items-start gap-3 rounded-lg px-2.5 py-2 text-sm text-foreground transition hover:bg-background has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+                                        <input
+                                          type="checkbox"
+                                          checked={selected.includes(permission.key)}
+                                          disabled={!canManage || saving}
+                                          onChange={() => onPermissionToggle(permission.key)}
+                                          className="mt-0.5 size-4 shrink-0 accent-brand"
+                                        />
+                                        <span>{permissionLabels[permission.key] || permission.name}</span>
+                                      </label>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                  {canManage && (
+                    <div className="mt-4 flex justify-end">
+                      <Button type="button" disabled={!dirty || saving} onClick={onSavePermissions} className="gap-2">
+                        <Save aria-hidden="true" size={15} />
+                        {saving ? "Salvando…" : "Salvar permissões"}
+                      </Button>
                     </div>
-                    {user.role === "admin" ? (
-                      <span className="text-xs text-muted">
-                        Administrador possui acesso completo.
-                      </span>
-                    ) : null}
-                  </td>
-                  <td className="px-5 py-4 text-dim">
-                    <Status value={user.status} />
-                  </td>
-                  <td className="px-5 py-4">
-                    <button
-                      disabled={!canManage}
-                      onClick={() =>
-                        void update(user.user_id, {
-                          status:
-                            user.status === "active" ? "inactive" : "active",
-                        })
-                      }
-                      className="text-xs font-semibold text-dim disabled:opacity-50"
-                    >
-                      {user.status === "active" ? "Desativar" : "Ativar"}
-                    </button>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
   );
 }
