@@ -7,6 +7,17 @@ export const clientSchema = z.object({
   phone: z.string().trim().optional(),
   document: z.string().trim().optional(),
   address: z.string().trim().optional(),
+  trade_name: z.string().trim().optional(),
+  person_type: z.enum(["individual", "company"]).optional(),
+  segment: z.string().trim().optional(),
+  whatsapp: z.string().trim().optional(),
+  postal_code: z.string().trim().optional(),
+  street: z.string().trim().optional(),
+  address_number: z.string().trim().optional(),
+  complement: z.string().trim().optional(),
+  district: z.string().trim().optional(),
+  city: z.string().trim().optional(),
+  state: z.string().trim().length(2).optional().or(z.literal("")),
   notes: z.string().trim().optional(),
 });
 

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { getCurrentAccess, isPlatformManager } from "@/lib/auth/authorization";
 import { SystemMemberManager } from "@/components/admin/system-member-manager";
 import { LogoutButton } from "@/components/auth/logout-button";
@@ -13,12 +14,12 @@ export default async function SystemMembersPage() {
       <div className="mx-auto max-w-4xl">
         <header className="mb-8 flex items-center justify-between">
           <div>
-            <a
+            <Link
               href="/admin/systems"
               className="text-sm font-semibold text-brand"
             >
               ← Sistemas
-            </a>
+            </Link>
             <h1 className="mt-5 text-3xl font-semibold tracking-tight text-foreground">
               Usuários dos sistemas
             </h1>

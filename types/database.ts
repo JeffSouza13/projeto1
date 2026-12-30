@@ -8,9 +8,9 @@ export type Database = {
         Relationships: [];
       };
       child_systems: {
-        Row: { id: string; name: string; slug: string; client_id: string; system_type: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description: string; access_domain: string | null; status: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at: string; updated_at: string };
-        Insert: { id?: string; name: string; slug: string; client_id: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at?: string; updated_at?: string };
-        Update: { id?: string; name?: string; slug?: string; client_id?: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by?: string; created_at?: string; updated_at?: string };
+        Row: { id: string; name: string; slug: string; client_id: string; system_type: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description: string; access_domain: string | null; status: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at: string; updated_at: string; suspended_at: string | null; suspension_reason: string | null };
+        Insert: { id?: string; name: string; slug: string; client_id: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by: string; created_at?: string; updated_at?: string; suspended_at?: string | null; suspension_reason?: string | null };
+        Update: { id?: string; name?: string; slug?: string; client_id?: string; system_type?: "physiotherapy" | "aesthetics" | "beauty_salon" | "commercial" | "custom"; description?: string; access_domain?: string | null; status?: "active" | "suspended" | "implementing" | "archived"; created_by?: string; created_at?: string; updated_at?: string; suspended_at?: string | null; suspension_reason?: string | null };
         Relationships: [];
       };
       child_system_memberships: {
@@ -20,9 +20,9 @@ export type Database = {
         Relationships: [];
       };
       clients: {
-        Row: { id: string; company_name: string; responsible_name: string; email: string; phone: string | null; document: string | null; address: string | null; notes: string | null; status: "active" | "archived"; created_at: string; updated_at: string };
-        Insert: { id?: string; company_name: string; responsible_name: string; email: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "archived"; created_at?: string; updated_at?: string };
-        Update: { id?: string; company_name?: string; responsible_name?: string; email?: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "archived"; created_at?: string; updated_at?: string };
+        Row: { id: string; company_name: string; responsible_name: string; email: string; phone: string | null; document: string | null; address: string | null; notes: string | null; status: "active" | "inactive" | "archived"; created_at: string; updated_at: string; trade_name: string | null; person_type: string | null; segment: string | null; whatsapp: string | null; postal_code: string | null; street: string | null; address_number: string | null; complement: string | null; district: string | null; city: string | null; state: string | null };
+        Insert: { id?: string; company_name: string; responsible_name: string; email: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null };
+        Update: { id?: string; company_name?: string; responsible_name?: string; email?: string; phone?: string | null; document?: string | null; address?: string | null; notes?: string | null; status?: "active" | "inactive" | "archived"; created_at?: string; updated_at?: string; trade_name?: string | null; person_type?: string | null; segment?: string | null; whatsapp?: string | null; postal_code?: string | null; street?: string | null; address_number?: string | null; complement?: string | null; district?: string | null; city?: string | null; state?: string | null };
         Relationships: [];
       };
       platform_permissions: {
@@ -75,7 +75,7 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: { provision_child_system: { Args: { payload: Record<string, unknown>; actor: string }; Returns: Database["public"]["Tables"]["child_systems"]["Row"] } };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

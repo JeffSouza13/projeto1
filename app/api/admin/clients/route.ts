@@ -12,8 +12,8 @@ export async function GET(request: NextRequest) {
   if (!auth.allowed) return NextResponse.json({ error: "Acesso negado." }, { status: 403 });
   const query = request.nextUrl.searchParams.get("q")?.trim() || "";
   const admin = createAdminClient();
-  let builder = admin.from("clients").select("id, company_name, responsible_name, email, phone, document, address, notes, status, created_at, updated_at").order("created_at", { ascending: false });
-  if (query) builder = builder.or(`company_name.ilike.%${query}%,responsible_name.ilike.%${query}%,email.ilike.%${query}%`);
+  let builder = admin.from("clients").select("id, company_name, trade_name, responsible_name, email, phone, whatsapp, document, address, person_type, segment, postal_code, street, address_number, complement, district, city, state, notes, status, created_at, updated_at, child_systems(count)").order("created_at", { ascending: false });
+  if (query) builder = builder.or(`company_name.ilike.%${query}%,responsible_name.ilike.%${query}%,email.ilike.%${query}%,phone.ilike.%${query}%,document.ilike.%${query}%`);
   const { data, error } = await builder;
   if (error) return NextResponse.json({ error: "Não foi possível consultar os clientes." }, { status: 500 });
   return NextResponse.json({ clients: data || [] });

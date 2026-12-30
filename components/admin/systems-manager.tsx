@@ -1,271 +1,41 @@
 "use client";
-import { useTable, Status } from "@/components/ui/table";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { AppWindow, Grid2X2, List, Plus, Search, X } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Button, Input, Surface } from "@/components/ui/primitives";
+import { Status } from "@/components/ui/table";
+import { systemSchema } from "@/schemas/platform";
 
 type Client = { id: string; company_name: string };
-type System = {
-  id: string;
-  name: string;
-  slug: string;
-  system_type: string;
-  status: "active" | "suspended" | "implementing" | "archived";
-  created_at: string;
-  clients?: { company_name: string } | null;
-};
-const types = [
-  { value: "physiotherapy", label: "Clínica de fisioterapia" },
-  { value: "aesthetics", label: "Clínica de estética" },
-  { value: "beauty_salon", label: "Salão de beleza" },
-  { value: "commercial", label: "Sistema comercial" },
-  { value: "custom", label: "Personalizado" },
-];
+type System = z.infer<typeof systemSchema> & { id: string; status: "active" | "suspended" | "implementing" | "archived"; created_at: string; clients?: { company_name: string } | null; child_system_memberships?: { count: number }[] };
+type Values = z.infer<typeof systemSchema>;
+const blank: Values = { name: "", client_id: "", system_type: "custom", slug: "", description: "", access_domain: "" };
+const types = [{ value: "physiotherapy", label: "Clínica de fisioterapia" }, { value: "aesthetics", label: "Clínica de estética" }, { value: "beauty_salon", label: "Salão de beleza" }, { value: "commercial", label: "Sistema comercial" }, { value: "custom", label: "Personalizado" }] as const;
+const dateLabel = (value: string) => new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(value));
 
 export function SystemsManager() {
-  const [systems, setSystems] = useState<System[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({
-    name: "",
-    client_id: "",
-    system_type: "custom",
-    slug: "",
-    description: "",
-  });
-  const load = async () => {
-    setLoading(true);
-    const [systemsResponse, clientsResponse] = await Promise.all([
-      fetch("/api/admin/systems", { cache: "no-store" }),
-      fetch("/api/admin/clients?q=", { cache: "no-store" }),
-    ]);
-    const systemsData = await systemsResponse.json();
-    const clientsData = await clientsResponse.json();
-    if (!systemsResponse.ok || !clientsResponse.ok)
-      setMessage(
-        systemsData.error ||
-          clientsData.error ||
-          "Não foi possível carregar os dados.",
-      );
-    else {
-      setSystems(systemsData.systems);
-      setClients(clientsData.clients);
-    }
-    setLoading(false);
-  };
-  useEffect(() => {
-    let active = true;
-    const request = async () => {
-      const [systemsResponse, clientsResponse] = await Promise.all([
-        fetch("/api/admin/systems", { cache: "no-store" }),
-        fetch("/api/admin/clients?q=", { cache: "no-store" }),
-      ]);
-      const systemsData = await systemsResponse.json();
-      const clientsData = await clientsResponse.json();
-      if (!active) return;
-      if (!systemsResponse.ok || !clientsResponse.ok)
-        setMessage(
-          systemsData.error ||
-            clientsData.error ||
-            "Não foi possível carregar os dados.",
-        );
-      else {
-        setSystems(systemsData.systems);
-        setClients(clientsData.clients);
-      }
-      setLoading(false);
-    };
-    void request();
-    return () => {
-      active = false;
-    };
-  }, []);
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setSaving(true);
-    setMessage("");
-    const response = await fetch("/api/admin/systems", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(form),
-    });
-    const data = await response.json();
-    if (!response.ok)
-      setMessage(data.error || "Não foi possível criar o sistema.");
-    else {
-      setForm({
-        name: "",
-        client_id: "",
-        system_type: "custom",
-        slug: "",
-        description: "",
-      });
-      await load();
-    }
-    setSaving(false);
-  };
-  const table = useTable(systems, true);
-  return (
-    <div className="grid gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-      <form
-        onSubmit={submit}
-        className="rounded-2xl border border-border bg-surface p-6 shadow-card"
-      >
-        <h2 className="text-lg font-semibold text-foreground">
-          Novo Sistema Filho
-        </h2>
-        <div className="mt-5 space-y-3">
-          <label className="block">
-            Nome do sistema
-            <input
-              required
-              value={form.name}
-              onChange={(event) =>
-                setForm({ ...form, name: event.target.value })
-              }
-              aria-label="Nome do sistema"
-              placeholder="Nome do sistema"
-              className="w-full rounded-xl border border-border px-3.5 py-3 text-sm outline-none focus:border-brand"
-            />
-          </label>
-          <label className="block">
-            identificador-unico
-            <input
-              required
-              value={form.slug}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  slug: event.target.value.toLowerCase().replace(/\s+/g, "-"),
-                })
-              }
-              aria-label="identificador-unico"
-              placeholder="identificador-unico"
-              className="w-full rounded-xl border border-border px-3.5 py-3 text-sm outline-none focus:border-brand"
-            />
-          </label>
-          <select
-            aria-label="Cliente"
-            required
-            value={form.client_id}
-            onChange={(event) =>
-              setForm({ ...form, client_id: event.target.value })
-            }
-            className="w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm outline-none focus:border-brand"
-          >
-            <option value="">Selecione o cliente</option>
-            {clients.map((client) => (
-              <option key={client.id} value={client.id}>
-                {client.company_name}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Tipo de sistema"
-            value={form.system_type}
-            onChange={(event) =>
-              setForm({ ...form, system_type: event.target.value })
-            }
-            className="w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm outline-none focus:border-brand"
-          >
-            {types.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-          <label className="block">
-            Descrição
-            <textarea
-              value={form.description}
-              onChange={(event) =>
-                setForm({ ...form, description: event.target.value })
-              }
-              aria-label="Descrição"
-              placeholder="Descrição"
-              className="min-h-24 w-full rounded-xl border border-border px-3.5 py-3 text-sm outline-none focus:border-brand"
-            />
-          </label>
-        </div>
-        <button
-          disabled={saving || clients.length === 0}
-          className="mt-5 w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
-        >
-          {saving
-            ? "Criando..."
-            : clients.length === 0
-              ? "Cadastre um cliente primeiro"
-              : "Criar sistema"}
-        </button>
-      </form>
-      <section>
-        {message ? (
-          <p
-            role="status"
-            className="mb-4 rounded-lg bg-error-bg px-3 py-2.5 text-sm text-danger"
-          >
-            {message}
-          </p>
-        ) : null}
-        {table.controls}
-        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-          <table className="min-w-full divide-y divide-border text-left text-sm">
-            <thead className="bg-background text-xs uppercase text-muted">
-              <tr>
-                <th className="px-5 py-4">Sistema</th>
-                <th className="px-5 py-4">Cliente</th>
-                <th className="px-5 py-4">Tipo</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4">Módulos</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-muted">
-                    Carregando...
-                  </td>
-                </tr>
-              ) : table.visible.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-5 py-8 text-center text-muted">
-                    Nenhum Sistema Filho cadastrado.
-                  </td>
-                </tr>
-              ) : (
-                table.visible.map((system) => (
-                  <tr key={system.id}>
-                    <td className="px-5 py-4 font-medium text-foreground">
-                      {system.name}
-                      <p className="mt-1 text-xs text-muted">/{system.slug}</p>
-                    </td>
-                    <td className="px-5 py-4 text-dim">
-                      {system.clients?.company_name || "—"}
-                    </td>
-                    <td className="px-5 py-4 text-dim">
-                      {types.find((type) => type.value === system.system_type)
-                        ?.label || system.system_type}
-                    </td>
-                    <td className="px-5 py-4 text-dim">
-                      <Status value={system.status} />
-                    </td>
-                    <td className="px-5 py-4">
-                      <Link
-                        href={`/admin/systems/${system.id}/modules`}
-                        className="text-xs font-semibold text-brand"
-                      >
-                        Configurar
-                      </Link>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-  );
+  const [systems, setSystems] = useState<System[]>([]); const [clients, setClients] = useState<Client[]>([]); const [query, setQuery] = useState(""); const [status, setStatus] = useState("all"); const [clientFilter, setClientFilter] = useState("all"); const [mode, setMode] = useState<"table" | "cards">("table"); const [page, setPage] = useState(1); const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [drawer, setDrawer] = useState(false); const [editing, setEditing] = useState<System | null>(null); const [saving, setSaving] = useState(false);
+  const form = useForm<Values>({ resolver: zodResolver(systemSchema), defaultValues: blank });
+  const load = useCallback(async () => { setLoading(true); setError(""); try { const [systemsResponse, clientsResponse] = await Promise.all([fetch("/api/admin/systems", { cache: "no-store" }), fetch("/api/admin/clients?q=", { cache: "no-store" })]); const [systemsData, clientsData] = await Promise.all([systemsResponse.json(), clientsResponse.json()]); if (!systemsResponse.ok || !clientsResponse.ok) throw new Error(systemsData.error || clientsData.error || "Não foi possível carregar os dados."); setSystems(systemsData.systems || []); setClients(clientsData.clients || []); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao carregar sistemas."); } finally { setLoading(false); } }, []);
+  useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
+  const filtered = useMemo(() => systems.filter((system) => (status === "all" || system.status === status) && (clientFilter === "all" || system.client_id === clientFilter) && (!query || `${system.name} ${system.slug} ${system.clients?.company_name || ""}`.toLowerCase().includes(query.toLowerCase()))), [systems, status, clientFilter, query]);
+  const pageSize = 10; const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize)); const rows = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const stats = [{ label: "Total de sistemas", value: systems.length }, { label: "Ativos", value: systems.filter((system) => system.status === "active").length }, { label: "Em implantação", value: systems.filter((system) => system.status === "implementing").length }, { label: "Suspensos", value: systems.filter((system) => system.status === "suspended").length }];
+  function create() { setEditing(null); form.reset(blank); setDrawer(true); }
+  function edit(system: System) { setEditing(system); form.reset({ name: system.name, client_id: system.client_id, system_type: system.system_type as Values["system_type"], slug: system.slug, description: system.description || "", access_domain: system.access_domain || "" }); setDrawer(true); }
+  async function submit(values: Values) { setSaving(true); setError(""); try { const response = await fetch("/api/admin/systems", { method: editing ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(editing ? { ...values, id: editing.id } : values) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Não foi possível salvar o sistema."); setDrawer(false); await load(); } catch (cause) { setError(cause instanceof Error ? cause.message : "Falha ao salvar sistema."); } finally { setSaving(false); } }
+  function exportCsv() { const escape = (value: string) => `"${String(value).replaceAll('"', '""').replace(/^[=+@-]/, "'$&")}"`; const lines = [["Sistema", "Identificador", "Cliente", "Tipo", "Status", "Cadastro"], ...filtered.map((system) => [system.name, system.slug, system.clients?.company_name || "", types.find((type) => type.value === system.system_type)?.label || system.system_type, system.status, dateLabel(system.created_at)])]; const blob = new Blob(["\uFEFF" + lines.map((line) => line.map(escape).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = "nucleo-sistemas.csv"; anchor.click(); URL.revokeObjectURL(url); }
+  return <section className="space-y-6"><div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm text-muted">Administração / Sistemas</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-foreground">Sistemas</h1><p className="mt-2 text-sm text-muted">Crie, configure e gerencie os sistemas da sua plataforma.</p></div><div className="flex gap-2"><Button variant="secondary" onClick={exportCsv}>Exportar</Button><Button onClick={create}><Plus className="mr-2 size-4" />Novo sistema</Button></div></div>
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map((item) => <Surface key={item.label} className="p-4"><p className="text-sm text-muted">{item.label}</p><p className="mt-2 text-2xl font-semibold text-foreground">{item.value}</p></Surface>)}</div>
+    <Surface className="overflow-hidden"><div className="flex flex-col gap-3 border-b border-border p-4 lg:flex-row"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} aria-label="Pesquisar sistemas" placeholder="Nome, identificador ou cliente" className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-3 text-sm outline-none focus:border-brand" /></div><select aria-label="Filtrar por cliente" value={clientFilter} onChange={(event) => { setClientFilter(event.target.value); setPage(1); }} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"><option value="all">Todos os clientes</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select><select aria-label="Filtrar por status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"><option value="all">Todos os status</option><option value="active">Ativos</option><option value="implementing">Em implantação</option><option value="suspended">Suspensos</option><option value="archived">Arquivados</option></select><div className="flex rounded-xl border border-border p-1"><button aria-label="Visualizar em tabela" aria-pressed={mode === "table"} className={`rounded-lg p-2 ${mode === "table" ? "bg-brand-soft text-brand" : "text-muted"}`} onClick={() => setMode("table")}><List className="size-4" /></button><button aria-label="Visualizar em cards" aria-pressed={mode === "cards"} className={`rounded-lg p-2 ${mode === "cards" ? "bg-brand-soft text-brand" : "text-muted"}`} onClick={() => setMode("cards")}><Grid2X2 className="size-4" /></button></div></div>
+      {error && <p role="alert" className="m-4 rounded-xl bg-error-bg p-3 text-sm text-danger">{error}</p>}
+      {loading ? <div className="p-12 text-center text-muted">Carregando sistemas…</div> : rows.length === 0 ? <div className="p-12 text-center"><AppWindow className="mx-auto size-8 text-muted" /><p className="mt-3 font-medium text-foreground">{systems.length ? "Nenhum resultado encontrado" : "Nenhum sistema cadastrado"}</p><p className="mt-1 text-sm text-muted">Ajuste os filtros ou crie um sistema.</p></div> : mode === "table" ? <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-sm"><thead className="bg-background text-xs uppercase text-muted"><tr>{["Sistema", "Cliente", "Tipo", "Usuários", "Status", "Cadastro", "Ações"].map((label) => <th key={label} className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead><tbody className="divide-y divide-border">{rows.map((system) => <tr key={system.id} className="hover:bg-background/70"><td className="px-4 py-3"><Link className="font-semibold text-foreground hover:text-brand" href={`/admin/systems/${system.id}`}>{system.name}</Link><p className="mt-1 text-xs text-muted">/{system.slug}</p></td><td className="px-4 py-3 text-dim">{system.clients?.company_name || "—"}</td><td className="px-4 py-3 text-dim">{types.find((type) => type.value === system.system_type)?.label || system.system_type}</td><td className="px-4 py-3 text-muted">—</td><td className="px-4 py-3"><Status value={system.status} /></td><td className="px-4 py-3 text-muted">{dateLabel(system.created_at)}</td><td className="px-4 py-3"><div className="flex gap-2"><Button variant="secondary" className="px-3 py-2" onClick={() => edit(system)}>Editar</Button><Link href={`/admin/systems/${system.id}/modules`} className="self-center text-xs font-semibold text-brand">Módulos</Link></div></td></tr>)}</tbody></table></div> : <div className="grid gap-3 p-4 md:grid-cols-2 xl:grid-cols-3">{rows.map((system) => <Surface key={system.id} className="p-4"><div className="flex items-start gap-3"><span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand"><AppWindow className="size-5" /></span><div className="min-w-0 flex-1"><h2 className="truncate font-semibold text-foreground">{system.name}</h2><p className="mt-1 text-xs text-muted">{system.clients?.company_name || "Cliente não informado"}</p></div><Status value={system.status} /></div><p className="mt-4 text-sm text-dim">{types.find((type) => type.value === system.system_type)?.label || system.system_type}</p><p className="mt-1 text-xs text-muted">Criado em {dateLabel(system.created_at)}</p><Link href={`/admin/systems/${system.id}/modules`} className="mt-4 inline-flex text-sm font-semibold text-brand">Gerenciar sistema</Link></Surface>)}</div>}
+      <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm text-muted"><span>{filtered.length} registros</span><div className="flex items-center gap-2"><Button variant="secondary" className="px-3 py-2" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</Button><span>{page} / {pageCount}</span><Button variant="secondary" className="px-3 py-2" disabled={page >= pageCount} onClick={() => setPage((current) => current + 1)}>Próxima</Button></div></div>
+    </Surface>
+    {drawer && <div className="fixed inset-0 z-50 bg-slate-950/35" onMouseDown={(event) => { if (event.target === event.currentTarget) setDrawer(false); }}><aside role="dialog" aria-modal="true" aria-labelledby="system-drawer-title" className="ml-auto flex h-full w-full max-w-2xl flex-col bg-surface shadow-2xl"><header className="flex items-start justify-between border-b border-border p-5"><div><h2 id="system-drawer-title" className="text-xl font-semibold text-foreground">{editing ? "Editar sistema" : "Novo sistema"}</h2><p className="mt-1 text-sm text-muted">Defina o cliente e as informações do ambiente.</p></div><button aria-label="Fechar" onClick={() => setDrawer(false)} className="icon"><X /></button></header><form className="flex min-h-0 flex-1 flex-col" onSubmit={form.handleSubmit(submit)}><div className="flex-1 space-y-4 overflow-y-auto p-5"><label className="block text-sm font-medium text-foreground">Cliente<select {...form.register("client_id")} className="mt-2 w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm"><option value="">Selecione o cliente</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.company_name}</option>)}</select>{form.formState.errors.client_id?.message && <span className="mt-1 block text-xs text-danger">{form.formState.errors.client_id.message}</span>}</label><Input label="Nome do sistema" {...form.register("name")} error={form.formState.errors.name?.message} /><Input label="Identificador único" {...form.register("slug", { onChange: (event) => form.setValue("slug", event.target.value.toLowerCase().trim().replace(/\s+/g, "-"), { shouldValidate: true }) })} error={form.formState.errors.slug?.message} /><label className="block text-sm font-medium text-foreground">Tipo de sistema<select {...form.register("system_type")} className="mt-2 w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm">{types.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}</select></label><Input label="Domínio de acesso (opcional)" {...form.register("access_domain")} /><label className="block text-sm font-medium text-foreground">Descrição<textarea {...form.register("description")} rows={4} className="mt-2 w-full rounded-xl border border-border bg-surface px-3.5 py-3 text-sm outline-none focus:border-brand" /></label>{error && <p role="alert" className="text-sm text-danger">{error}</p>}</div><footer className="flex justify-end gap-2 border-t border-border p-4"><Button type="button" variant="secondary" onClick={() => setDrawer(false)}>Cancelar</Button><Button disabled={saving || clients.length === 0}>{saving ? "Salvando…" : editing ? "Salvar alterações" : "Criar sistema"}</Button></footer></form></aside></div>}
+  </section>;
 }
