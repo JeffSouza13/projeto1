@@ -1,17 +1,18 @@
 import Image from "next/image";
-import mark from "@/app/icon.svg";
 export function BrandMark() {
-  return <Image src={mark} width={40} height={40} alt="Núcleo" unoptimized />;
+  return <Image src="/icon.svg" width={40} height={40} alt="" aria-hidden="true" unoptimized />;
 }
 export function BrandLogo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <BrandMark />
-      {!compact && (
-        <strong aria-hidden className="text-xl tracking-[.05em]">
-          NÚCLEO
-        </strong>
-      )}
+    <div className={compact ? "flex items-center" : "flex items-center"}>
+      <Image
+        src="/nucleo-logo.svg"
+        width={compact ? 42 : 154}
+        height={compact ? 42 : 44}
+        alt="Núcleo"
+        priority
+        className={compact ? "h-10 w-10 object-contain" : "h-11 w-[154px] object-contain object-left"}
+      />
     </div>
   );
 }
