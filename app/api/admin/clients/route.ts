@@ -49,3 +49,24 @@ export async function PATCH(request: NextRequest) {
   await admin.from("audit_logs").insert({ actor_user_id: auth.access.user.id, client_id: id, action: "client.updated", entity_type: "client", entity_id: id });
   return NextResponse.json({ client: data });
 }
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requirePlatformPermission("clients.delete");
+  if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  if (!auth.allowed || auth.access.profile?.role !== "owner") return NextResponse.json({ error: "Somente o proprietário pode excluir clientes." }, { status: 403 });
+  const parsed = z.object({ id: z.string().uuid(), confirm_name: z.string().trim().min(1) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Confirme a exclusão informando o cliente." }, { status: 400 });
+  const admin = createAdminClient();
+  const { data: client, error: lookupError } = await admin.from("clients").select("id,company_name,account_user_id").eq("id", parsed.data.id).maybeSingle();
+  if (lookupError || !client) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
+  if (parsed.data.confirm_name !== client.company_name) return NextResponse.json({ error: "O nome digitado não corresponde ao cliente." }, { status: 400 });
+  const { count, error: countError } = await admin.from("child_systems").select("id", { count: "exact", head: true }).eq("client_id", client.id);
+  if (countError) return NextResponse.json({ error: "Não foi possível verificar as dependências do cliente." }, { status: 500 });
+  if (count) return NextResponse.json({ error: `Este cliente ainda possui ${count} sistema(s). Exclua ou transfira os sistemas antes de excluir o cliente.` }, { status: 409 });
+  const { data: audit, error: auditError } = await admin.from("audit_logs").insert({ actor_user_id: auth.access.user.id, client_id: client.id, action: "client.deleted", entity_type: "client", entity_id: client.id, metadata: { company_name: client.company_name, account_preserved: Boolean(client.account_user_id) } }).select("id").single();
+  if (auditError) return NextResponse.json({ error: "Não foi possível registrar a auditoria da exclusão." }, { status: 500 });
+  const { error: deleteError } = await admin.from("clients").delete().eq("id", client.id);
+  if (deleteError) { await admin.from("audit_logs").delete().eq("id", audit.id); return NextResponse.json({ error: "Não foi possível excluir o cliente. Verifique se há registros dependentes." }, { status: 409 }); }
+  return NextResponse.json({ message: "Cliente excluído. A conta global do Supabase Auth foi preservada." });
+}
+

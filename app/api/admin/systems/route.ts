@@ -40,3 +40,23 @@ export async function PATCH(request: NextRequest) {
   await admin.from("audit_logs").insert({ actor_user_id: auth.access.user.id, client_id: data.client_id, system_id: id, action: "system.updated", entity_type: "child_system", entity_id: id });
   return NextResponse.json({ system: data });
 }
+
+export async function DELETE(request: NextRequest) {
+  const auth = await requirePlatformPermission("systems.delete");
+  if (!auth.access.user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  if (!auth.allowed || auth.access.profile?.role !== "owner") return NextResponse.json({ error: "Somente o proprietário pode excluir sistemas." }, { status: 403 });
+  const parsed = z.object({ id: z.string().uuid(), confirm_name: z.string().trim().min(1) }).safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Confirme a exclusão informando o sistema." }, { status: 400 });
+  const admin = createAdminClient();
+  const { data: system, error: lookupError } = await admin.from("child_systems").select("id,name,client_id,status").eq("id", parsed.data.id).maybeSingle();
+  if (lookupError || !system) return NextResponse.json({ error: "Sistema não encontrado." }, { status: 404 });
+  if (parsed.data.confirm_name !== system.name) return NextResponse.json({ error: "O nome digitado não corresponde ao sistema." }, { status: 400 });
+  const { count, error: countError } = await admin.from("child_system_memberships").select("id", { count: "exact", head: true }).eq("system_id", system.id);
+  if (countError) return NextResponse.json({ error: "Não foi possível verificar os usuários vinculados." }, { status: 500 });
+  const { data: audit, error: auditError } = await admin.from("audit_logs").insert({ actor_user_id: auth.access.user.id, client_id: system.client_id, system_id: system.id, action: "system.deleted", entity_type: "child_system", entity_id: system.id, metadata: { system_name: system.name, previous_status: system.status, detached_memberships: count || 0, global_accounts_preserved: true } }).select("id").single();
+  if (auditError) return NextResponse.json({ error: "Não foi possível registrar a auditoria da exclusão." }, { status: 500 });
+  const { error: deleteError } = await admin.from("child_systems").delete().eq("id", system.id);
+  if (deleteError) { await admin.from("audit_logs").delete().eq("id", audit.id); return NextResponse.json({ error: "Não foi possível excluir o sistema. Há dados dependentes que precisam ser tratados." }, { status: 409 }); }
+  return NextResponse.json({ message: "Sistema excluído. As contas globais dos usuários foram preservadas." });
+}
+
